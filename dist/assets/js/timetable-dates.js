@@ -34,6 +34,20 @@ function resolveDate(parts, previous, reference) {
   return candidates.sort((a, b) => Math.abs(a - reference) - Math.abs(b - reference))[0] ?? null;
 }
 
+function sheetWeekday(rows, column) {
+  const label = cell(rows, 4, column).replace(/曜日$|曜$/, '');
+  return label.length === 1 && weekdays.includes(label) ? label : null;
+}
+
+function staleDayBeforeMonthHeader(rows, column, date, expected, reference) {
+  if (!date || date - expected < 7 * DAY) return false;
+  const next = dateParts(cell(rows, 2, column + 1));
+  if (!next || (!next.month && !next.date)) return false;
+  const nextDate = resolveDate(next, date, reference);
+  const nextExpected = new Date(expected.getTime() + DAY);
+  return nextDate && nextDate <= date && sheetWeekday(rows, column + 1) === weekdays[nextExpected.getUTCDay()];
+}
+
 export function tokyoDateKey(value = new Date()) {
   const parts = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit'}).formatToParts(value);
   return ['year', 'month', 'day'].map(type => parts.find(part => part.type === type).value).join('-');
@@ -51,14 +65,16 @@ export function parseDays(rows, {referenceDate = new Date()} = {}) {
       if (raw) return []; // Do not silently omit an unrecognized date column.
       continue;
     }
-    const suppliedWeekday = cell(rows, 4, c).replace(/曜日$|曜$/, '');
-    const weekday = weekdays.includes(suppliedWeekday) && suppliedWeekday.length === 1 ? suppliedWeekday : null;
+    const weekday = sheetWeekday(rows, c);
     let date = resolveDate(parts, previous, reference);
     if (previous) {
       const expected = new Date(previous.getTime() + (c - previousColumn) * DAY);
       // Repair stale rolling headers only with both chronological and weekday evidence.
       // A valid forward date is preserved, even if the timetable skips several days.
-      if (weekday === weekdays[expected.getUTCDay()] && (!date || date <= previous || weekday !== weekdays[date.getUTCDay()])) date = expected;
+      if (weekday === weekdays[expected.getUTCDay()] && (
+        !date || date <= previous || weekday !== weekdays[date.getUTCDay()] ||
+        (!parts.month && !parts.date && staleDayBeforeMonthHeader(rows, c, date, expected, reference))
+      )) date = expected;
     }
     // Reject the whole header if it cannot be reconciled; the caller retains its
     // previous data rather than presenting a partial or invented timetable.

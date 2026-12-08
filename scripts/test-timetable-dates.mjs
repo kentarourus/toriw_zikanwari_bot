@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {parseDays, tokyoDateKey} from '../dist/assets/js/timetable-dates.js';
+import {newestValidSnapshot} from '../dist/assets/js/app.js';
 
 const referenceDate = '2026-11-16T03:00:00Z';
 function rows(dates, weekdays) {
@@ -28,6 +29,22 @@ test('valid gaps, weekends and explicit dates keep their original dates', () => 
   assert.deepEqual(datesOf(rows(['11月17日', '25日', '12月3日'], ['火', '水', '木'])), ['2026-11-17', '2026-11-25', '2026-12-03']);
   assert.deepEqual(datesOf(rows(['11月20日', '23日'], ['金', '月'])), ['2026-11-20', '2026-11-23']);
   assert.deepEqual(datesOf(rows(['2027年1月1日'], ['金'])), ['2027-01-01']);
+});
+
+test('a stale day with the same weekday cannot send a rolling sheet into the next month', () => {
+  const data = rows(['12月8日', '30日', '10月1日', '2日'], ['火', '水', '木', '金']);
+  assert.deepEqual(datesOf(data, '2026-12-08'), ['2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11']);
+  assert.deepEqual(datesOf(rows(['12月8日', '30日', '2027年1月7日'], ['火', '水', '木']), '2026-12-08'),
+    ['2026-12-08', '2026-12-30', '2027-01-07']);
+});
+
+test('fallback prefers the newest valid copy across the browser cache and Pages', () => {
+  const older = {capturedAt:'2026-12-08T01:00:00Z',sheets:{'時間割':rows(['12月8日'],['火']),'連絡':[]}};
+  const newer = {...older,capturedAt:'2026-12-08T04:00:00Z'};
+  const broken = {capturedAt:'2026-12-08T05:00:00Z',sheets:{'時間割':rows(['13月8日'],['火']),'連絡':[]}};
+  assert.equal(newestValidSnapshot([broken,older,newer]),newer);
+  assert.equal(newestValidSnapshot([broken,older]),older);
+  assert.equal(newestValidSnapshot([broken,null]),null);
 });
 
 test('New Year, yearless dates and leap days use the capture date, not the viewing device year', () => {

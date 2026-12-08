@@ -30,7 +30,7 @@ jobs:
         with:
           ref: main
       - name: Retrieve daily class counts
-        id: sync
+        continue-on-error: true
         env:
           GOATCOUNTER_SITE: ${{ vars.GOATCOUNTER_SITE }}
           GOATCOUNTER_API_KEY: ${{ secrets.GOATCOUNTER_API_KEY }}
@@ -40,7 +40,6 @@ jobs:
             exit 0
           fi
           node scripts/sync-stats.mjs
-          echo 'ready=true' >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -52,23 +51,30 @@ jobs:
       - name: Validate timetable dates
         run: node --test scripts/test-timetable-dates.mjs
       - name: Save new counts
+        id: save
         run: |
           git add dist/stats/data.json dist/data/
           if git diff --cached --quiet; then exit 0; fi
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update class view counts'
           git push origin HEAD:main
+          echo 'ready=true' >> "$GITHUB_OUTPUT"
       - uses: actions/configure-pages@v5
-        if: steps.sync.outputs.ready == 'true'
+        if: steps.save.outputs.ready == 'true'
       - name: Configure view counting
-        if: steps.sync.outputs.ready == 'true'
+        if: steps.save.outputs.ready == 'true'
         env:
           GOATCOUNTER_SITE: ${{ vars.GOATCOUNTER_SITE }}
         run: node scripts/write-stats-config.mjs
+      - name: Configure Taiwan translation
+        if: steps.save.outputs.ready == 'true'
+        env:
+          TAIWAN_TRANSLATION_ENDPOINT: ${{ vars.TAIWAN_TRANSLATION_ENDPOINT }}
+        run: node scripts/write-translation-config.mjs
       - uses: actions/upload-pages-artifact@v3
-        if: steps.sync.outputs.ready == 'true'
+        if: steps.save.outputs.ready == 'true'
         with:
           path: dist
       - name: Deploy updated counts
-        if: steps.sync.outputs.ready == 'true'
+        if: steps.save.outputs.ready == 'true'
         id: deployment
         uses: actions/deploy-pages@v4

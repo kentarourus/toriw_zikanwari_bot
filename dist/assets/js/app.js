@@ -1,5 +1,5 @@
-import {parseDays,tokyoDateKey} from './timetable-dates.js?v=2';
-export {parseDays} from './timetable-dates.js?v=2';
+import {parseDays,tokyoDateKey} from './timetable-dates.js?v=3';
+export {parseDays} from './timetable-dates.js?v=3';
 import {noticeItems} from './notices.js';
 import {legendFrom,labelsFor,applyColor,applyChangeColor} from './colors.js';
 const page=typeof document==='undefined'?{}:document.body.dataset;
@@ -7,6 +7,9 @@ const SHEET_ID=page.sheetId??'1H4x9oAtptNot0MAiy-uahZb0Cp6czbAjat3g28bqP98';
 const SNAPSHOT=page.snapshot??'data/2-3.json';
 const $=id=>document.getElementById(id);
 let data=null,selectedKey=null,loading=false;
+let lastAttempt=0;
+const cacheKey='timetable:'+SHEET_ID;
+const timestamp=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',dateStyle:'short',timeStyle:'short'});
 const cell=(rows,r,c)=>String(rows[r]?.[c]??'').trim();
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
 
@@ -34,21 +37,74 @@ const grade=rows.slice(3).map(r=>String(r[5]??'').trim()).find(v=>/^\d+年生$/.
 add(grade?`${grade}の連絡`:'学年の連絡',rows.slice(3).map(r=>String(r[6]??'').trim()));
 add('学校からのお知らせ',rows.slice(4).map(r=>r[2]?[r[2],r[3]?`（${r[3]}）`:''].join(''):''));
 }
-async function refresh(){if(loading)return;loading=true;$('refresh').disabled=true;$('sync').textContent=data?`${new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(data.capturedAt))} 取得の内容 · 最新情報を確認中…`:'最新の時間割を確認中…';$('sync').classList.remove('error','ready');try{const [module,response]=await Promise.all([import('./workbook.js?v=15'),fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=xlsx&_=${Date.now()}`,{signal:AbortSignal.timeout(20000),credentials:'omit',cache:'no-store'})]);const {readWorkbook}=module;if(!response.ok)throw new Error('sheet unavailable');const next=readWorkbook(await response.arrayBuffer());if(!parseDays(next.sheets['時間割'],{referenceDate:next.capturedAt}).length)throw new Error('layout changed');next.capturedAt=new Date().toISOString();data=next;try{localStorage.setItem('timetable:'+SHEET_ID,JSON.stringify(next));}catch{}render();$('sync').classList.add('ready');$('sync').textContent=`${new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date())} 更新済み`;$('sync').title='内容と色をGoogleスプレッドシートから取得しました';}catch{if(!data){try{const saved=localStorage.getItem('timetable:'+SHEET_ID);if(saved)data=JSON.parse(saved);}catch{}if(!data){try{const r=await fetch(SNAPSHOT,{cache:'no-store'});if(r.ok)data=await r.json();}catch{}}if(data)render();}$('sync').classList.add('error');$('sync').textContent=data?`最新データを取得できません。${new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',dateStyle:'short',timeStyle:'short'}).format(new Date(data.capturedAt))} 取得の内容を表示しています。元のシートもご確認ください。`:'読み込みに失敗しました。「更新」で再試行するか、元のシートをご確認ください。';}finally{loading=false;$('refresh').disabled=false;}}
-export function usablePreview(candidate,now=Date.now()){
- const captured=Date.parse(candidate?.capturedAt);
- return Number.isFinite(captured)&&now-captured>=0&&now-captured<6*60*60*1000&&parseDays(candidate?.sheets?.['時間割']??[],{referenceDate:candidate?.capturedAt}).length>0;
+function validSnapshot(candidate) {
+ return Number.isFinite(Date.parse(candidate?.capturedAt)) &&
+   Array.isArray(candidate?.sheets?.['連絡']) &&
+   parseDays(candidate?.sheets?.['時間割'] ?? [],{referenceDate:candidate.capturedAt}).length > 0;
 }
-function showPreview(candidate){
- if(data||!usablePreview(candidate))return;
- data=candidate;render();
- $('sync').textContent=`${new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(candidate.capturedAt))} 取得の内容 · 最新情報を確認中…`;
+
+async function fetchSavedSnapshot() {
+ try {
+  const response=await fetch(SNAPSHOT,{cache:'no-store',signal:AbortSignal.timeout(5000)});
+  if(response.ok)return await response.json();
+ }catch{}
+ return null;
 }
-async function start(){
- try{showPreview(JSON.parse(localStorage.getItem('timetable:'+SHEET_ID)||'null'));}catch{}
- // Start the live export immediately; the lightweight snapshot never blocks it.
- const live=refresh();
- if(!data)fetch(SNAPSHOT,{cache:'no-cache',signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r.json():null).then(candidate=>{if(loading)showPreview(candidate);}).catch(()=>{});
- await live;
+
+export function newestValidSnapshot(candidates) {
+ return candidates.filter(validSnapshot)
+   .sort((a,b)=>Date.parse(b.capturedAt)-Date.parse(a.capturedAt))[0] ?? null;
 }
-if(typeof document!=='undefined'){$('refresh').onclick=refresh;$('source').href=page.sheetUrl;start();}
+
+async function refresh() {
+ if(loading)return;
+ loading=true;
+ lastAttempt=Date.now();
+ const sync=$('sync');
+ $('refresh').disabled=true;
+ sync.classList.remove('error','ready');
+ sync.removeAttribute('title');
+ sync.textContent=data?`${timestamp.format(new Date(data.capturedAt))} 取得の内容 · 最新情報を確認中…`:'元のスプレッドシートを確認中…';
+ try {
+  if(navigator.onLine===false)throw new Error('offline');
+  const [module,response]=await Promise.all([
+   import('./workbook.js?v=15'),
+   fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=xlsx&_=${lastAttempt}`,{
+    signal:AbortSignal.timeout(12000),credentials:'omit',cache:'no-store'
+   })
+  ]);
+  if(!response.ok)throw new Error('sheet unavailable');
+  const next=module.readWorkbook(await response.arrayBuffer());
+  if(!validSnapshot(next))throw new Error('invalid timetable');
+  data=next;
+  try{localStorage.setItem(cacheKey,JSON.stringify(next));}catch{}
+  render();
+  sync.classList.add('ready');
+  sync.textContent=`${timestamp.format(new Date(next.capturedAt))} 元のシートから取得`;
+ }catch{
+  let local=null;
+  try{local=JSON.parse(localStorage.getItem(cacheKey));}catch{}
+  data=newestValidSnapshot([data,local,await fetchSavedSnapshot()]);
+  if(data)render();
+  sync.classList.add('error');
+  sync.textContent=data
+   ? `最新データを確認できません。${timestamp.format(new Date(data.capturedAt))} の保存内容です。元のシートをご確認ください。`
+   : '時間割を読み込めませんでした。「更新」で再試行するか、元のシートをご確認ください。';
+ }finally{
+  loading=false;
+  $('refresh').disabled=false;
+ }
+}
+
+if(typeof document!=='undefined'){
+ $('refresh').onclick=refresh;
+ $('source').href=page.sheetUrl;
+ const refreshWhenVisible=()=>{
+  if(!document.hidden&&Date.now()-lastAttempt>=60000)refresh();
+ };
+ document.addEventListener('visibilitychange',refreshWhenVisible);
+ window.addEventListener('pageshow',event=>{if(event.persisted)refresh();});
+ window.addEventListener('online',refresh);
+ window.setInterval(refreshWhenVisible,5*60000);
+ refresh();
+}

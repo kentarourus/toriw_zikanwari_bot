@@ -1,4 +1,4 @@
-const CACHE = 'timetable-v71';
+const CACHE = 'timetable-v72';
 const VOICE_CACHE = 'taiwan-local-voice-v1';
 const VOICE_READY = new URL('taiwan/translate/voice-pack-ready', self.registration.scope).href;
 const VOICE_ASSETS = [
@@ -38,14 +38,14 @@ const APP_FILES = [
   './assets/styles/colors.css',
   './assets/styles/ui.css?v=13',
   './assets/styles/portal.css',
-  './assets/js/app.js?v=18',
+  './assets/js/app.js?v=19',
   './assets/js/pwa.js?v=10',
   './assets/js/pwa.js?v=21',
   './assets/js/pwa.js?v=23',
   './assets/styles/ui.css?v=26',
   './assets/styles/install.css?v=3',
   './assets/js/notices.js',
-  './assets/js/timetable-dates.js?v=2',
+  './assets/js/timetable-dates.js?v=3',
   './assets/styles/install.css',
   './assets/js/colors.js',
   './assets/js/workbook.js',
