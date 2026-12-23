@@ -425,3 +425,4 @@ function openSection(){
 }
 window.addEventListener('hashchange',openSection);
 openSection();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');

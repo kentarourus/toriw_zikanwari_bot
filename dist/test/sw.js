@@ -1,4 +1,4 @@
-const CACHE = 'timetable-test-v17';
+const CACHE = 'school-daybook-test-v18';
 const APP_FILES = [
  '../assets/js/daybook.js','../assets/js/schedule-ui.js','../assets/js/timetable-dates.js?v=3','../assets/js/colors.js','../assets/styles/daybook.css','../data/history-2-3.json',
  './','./index.html','./style.css','./view.js','./weather.js','./usage.js','./app.js','./colors.js',
@@ -11,7 +11,7 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('timetable-test-') && key !== CACHE).map(key => caches.delete(key)))));
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => (key.startsWith('timetable-test-')||key.startsWith('school-daybook-test-')) && key !== CACHE).map(key => caches.delete(key)))));
   self.clients.claim();
 });
 
