@@ -51,133 +51,101 @@ function draw(){
  const ink=getComputedStyle(document.documentElement).getPropertyValue('--teal').trim();
  const paper=getComputedStyle(document.documentElement).getPropertyValue('--paper').trim();
  const mix=amount=>'color-mix(in srgb, '+ink+' '+amount+'%, '+paper+')';
- const peak=width*.63;
- const span=Math.min(width*.97,height*3.25);
- c.fillStyle=dark?'#ffe4ac':'#eba563';
- c.beginPath();
- c.arc(peak+span*.232,height*.36,height*.146,0,Math.PI*2);
- c.fill();
- // A broad wooded summit above the terraced stone walls and moat.
- const outline=[[-.7,.84],[-.49,.71],[-.36,.63],[-.265,.52],[-.20,.46],[-.13,.33],[-.066,.246],[-.026,.216],[.018,.217],[.055,.245],[.118,.35],[.17,.414],[.23,.505],[.31,.554],[.43,.638],[.6,.72]];
- function elevation(t){
-  const i=outline.findIndex(([x])=>x>t);
-  if(i<1)return .76;
-  const [a,low]=outline[i-1], [b,high]=outline[i];
-  return low+(high-low)*(t-a)/(b-a);
+ // Courtyard view, looking past the wooden screen toward Kyusho.
+ const unit=Math.min(width/225,height/116);
+ c.translate(width-unit*240,height-unit*116);
+ c.scale(unit,unit);
+ const rect=(x,y,w,h,t)=>{c.fillStyle=t;c.fillRect(x,y,w,h)};
+ function shape(t,...points){
+  c.fillStyle=t;c.beginPath();
+  for(let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1]);
+  c.closePath();c.fill();
  }
- for(let layer=0;layer<4;layer++){
-  const shade=[17,48,68,87][layer];
-  c.fillStyle=mix(shade);
-  let drift=0;
-  for(let x=0;x<width;x++){
-   const t=(x-peak)/span;
-   drift=drift*.89+rand()-.5;
-   const levels=[
-    .58+.05*Math.sin(t*19)+.032*Math.cos(t*32),
-    elevation(t),
-    .55+.09*Math.sin(t*13+.3)+.05*Math.cos(t*17)+.18*Math.abs(t),
-    .75+.045*Math.cos(t*15)-.14*Math.abs(t)
-   ];
-   const y=levels[layer]*height+drift;
-   c.fillRect(x,y,1.2,height-y);
-   if(rand()<.4){
-    c.beginPath();
-    c.arc(x,y,rand()*height*.019+.35,0,Math.PI*2);
-    c.fill();
+ function oval(x,y,w,h,t){
+  c.fillStyle=t;c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fill();
+ }
+ oval(208,29,14,14,dark?'#ffe7ae':'#eda459');
+ const ridge=[[0,66],[45,51],[75,34],[92,26],[111,23],[125,17],[143,16],[155,14],[168,16],[185,27],[196,36],[223,52],[240,58]];
+ const left=240-width/unit;
+ for(let layer=0;layer<3;layer++){
+  let noise=0;
+  for(let x=Math.floor(left);x<240;x++){
+   let i=1;
+   while(ridge[i][0]<x)i++;
+   const [a,b]=ridge[i-1],[d,e]=ridge[i];
+   noise=noise*.88+rand()*1.7-.85;
+   const y=noise+[51+7*Math.sin(x*.045),b+(x-a)/(d-a)*(e-b),49+6*Math.sin(x*.059)+4*Math.cos(x*.093)][layer];
+   const shade=[17,48,76][layer];
+   rect(x,y,2,92-y,mix(shade));
+   if(rand()<.6)oval(x,y,rand()*2,rand()*2,mix(shade));
+   if(layer===1)for(let n=0;n<3;n++){
+    const v=y+rand()*24;
+    oval(x,v,rand()*2,rand()*1.4,mix(44+rand()*13+6*Math.sin(x*.2+v*.1)));
    }
   }
-  c.fillStyle=dark?'#11223635':'#fffce540';
-  for(let j=0;j<span*.9&&layer===1;j++){
-   const t=rand()-.5;
-   const x=peak+t*span;
-   const y=(elevation(t)+rand()*.32)*height;
-   c.fillRect(x,y,rand()*1.7,.8);
-  }
  }
- function wall(left,right,top,bottom){
+ function terrace(x,y,w,h){
   c.save();
-  c.beginPath();
-  c.moveTo(left,top);
-  c.lineTo(right,top);
-  c.lineTo(right+6,bottom);
-  c.lineTo(left-6,bottom);
-  c.closePath();
+  shape(mix(80),x,y,x+w,y,x+w+3,y+h,x-5,y+h);
   c.clip();
-  c.fillStyle=mix(86);
-  c.fill();
-  for(let y=top;y<bottom;y+=4){
-   for(let x=left-12;x<right+7;){
-    const w=4+rand()*6;
-    c.fillStyle=mix(40+rand()*25);
-    c.fillRect(x,y,w-.65,3.4);
-    x+=w;
+  for(let j=y;j<y+h;j+=3){
+   for(let k=x-6;k<x+w+3;){
+    const size=3+rand()*5;
+    rect(k,j,size-.55,2.55,mix(32+rand()*22));k+=size;
    }
   }
   c.restore();
  }
- // Tottori Nishi campus above the Sannomaru stonework.
- wall(peak+span*.16,width,height*.68,height*.86);
- c.save();
- c.translate(peak-span*.024,height*.79);
- c.scale(Math.min(span/220,height/145),height/145);
- const ivory=dark?'#a5afb7':'#fff9e9';
- const shadow=dark?'#667785':'#c6c6bc';
- const glass=dark?'#263345':'#41596a';
- function rect(x,y,w,h,color){
-  c.fillStyle=color;
-  c.fillRect(x,y,w,h);
+ terrace(72,48,44,12);terrace(117,45,45,14);terrace(94,56,44,9);
+ const white=dark?'#aab6bd':'#fff7e3',trim=dark?'#637584':'#cfc7b5';
+ const pane=dark?'#202c40':'#374553',wood=dark?'#daa675':'#985635';
+ rect(left,87,240-left,29,mix(12));
+ // Stairwell and covered approach.
+ rect(163,47,30,21,white);rect(162,46,33,2,pane);
+ rect(164,48,28,1,trim);rect(165,50,10,14,pane);
+ rect(169,50,1,14,white);rect(165,55,10,1,white);rect(165,59,26,1,trim);
+ rect(52,64,80,25,white);
+ shape(pane,43,65,81,57,109,57,135,65);
+ rect(50,65,81,2,trim);rect(54,68,75,5,pane);
+ for(let x=55;x<129;x+=5)rect(x,68,1,5,white);
+ rect(53,76,77,13,pane);
+ for(let x=57;x<127;x+=10)rect(x,75,2,15,white);
+ rect(73,73,41,3,white);
+ // Recessed entrance, diamond window, wooden louvers.
+ rect(113,63,96,27,white);rect(111,62,100,2,pane);
+ rect(114,65,94,8,pane);
+ for(let x=115;x<208;x+=2.5)rect(x,65,1.35,8,wood);
+ rect(116,71,91,1,trim);rect(114,78,95,12,trim);
+ rect(116,79,91,11,dark?'#324251':'#7b7169');
+ for(const x of [115,145,175,206])rect(x,78,2,12,white);
+ rect(181,80,10,10,pane);rect(186,81,.8,9,trim);
+ shape(white,135,79,140,84,135,89,130,84);
+ shape(pane,135,80,139,84,135,88,131,84);
+ // Right wing receding toward the courtyard.
+ shape(white,208,62,240,49,240,101,208,90);
+ shape(pane,208,61,240,47,240,50,208,63);
+ shape(pane,208,66,240,56,240,66,208,72);
+ shape(pane,208,78,240,76,240,100,208,90);
+ for(const x of [211,218,227,238]){
+  rect(x,66-(x-208)*.31,1.5,8+(x-208)*.12,white);
+  rect(x,77-(x-208)*.05,2,14+(x-208)*.36,trim);
  }
- function wing(x,y,bays,rows){
-  const w=bays*10+3;
-  rect(x+w,y+2,6,rows*9,shadow);
-  rect(x,y,w,rows*9+2,ivory);
-  rect(x-1,y-1,w+8,1.6,glass);
-  for(let r=0;r<rows;r++){
-   const top=y+r*9+2;
-   rect(x,top+6,w,1,shadow);
-   for(let i=0;i<bays;i++){
-    const left=x+2+i*10;
-    rect(left,top,8,6,glass);
-    rect(left,top+1,8,4,rand()<(dark?.35:.09)?'#ffd18b':'#7e9ca6');
-    rect(left+3.5,top,.9,6,ivory);
-   }
+ shape(mix(22),206,90,240,100,240,109,190,91);
+ // Oval planting bed and the pruned pine.
+ oval(144,100,42,8,pane);oval(144,98,42,7,white);
+ oval(156,98,22,5,dark?'#456f69':'#879e65');
+ oval(141,99,4,2,trim);oval(146,98,3,2,pane);
+ shape(pane,154,99,159,89,155,78,161,67,158,78,162,88,157,99);
+ for(const [x,y,w] of [[147,94,8],[166,91,8],[151,85,9],[165,80,10],[154,75,8],[161,69,9]]){
+  oval(x,y,w,w*.39,'#204742');
+  for(let i=0;i<18;i++){
+   const dx=rand()*2-1;
+   const dy=rand()*2+2*(1-dx*dx);
+   oval(x+dx*w*.85,y-dy,2.6,1.7,dy>3&&dx<.55?'#91ab68':'#41754f');
   }
  }
- wing(-73,-28,5,3);
- wing(-34,-37,8,4);
- rect(-32,-41,15,4,shadow);
- rect(-33,-42,16,1.5,glass);
- rect(-43,-22,33,23,shadow);
- rect(-44,-23,35,2,ivory);
- rect(-41,-19,29,9,glass);
- for(let x=-40;x<-12;x+=3)rect(x,-19,1,9,ivory);
- rect(-38,-8,22,9,glass);
- rect(-28,-8,1,9,ivory);
- rect(-45,-10,37,2,ivory);
- for(const [x,size] of [[-74,11],[-59,7],[-4,5],[45,9],[55,13],[68,8]]){
-  rect(x,-size,2,size,glass);
-  for(let n=0;n<13;n++){
-   c.fillStyle=mix(n<7?97:73);
-   c.beginPath();
-   c.arc(x+(rand()-.5)*size,-size*(.65+rand()*.88),size*.45,0,Math.PI*2);
-   c.fill();
-  }
- }
- c.restore();
- wall(0,width,height*.79,height*.921);
- c.fillStyle=mix(21);
- c.fillRect(0,height*.915,width,height*.09);
- c.fillStyle=mix(40);
- for(let j=0;j<width/6;j++)c.fillRect(rand()*width,height*(.92+rand()*.08),rand()*14,.7);
- c.strokeStyle=ink;
- c.lineWidth=1.2;
- for(const [offset,y] of [[-.38,.36],[-.33,.29],[-.29,.35]]){
-  const x=peak+span*offset;
-  c.beginPath();
-  c.moveTo(x-4,y*height);
-  c.quadraticCurveTo(x-1,y*height,x,y*height+2);
-  c.quadraticCurveTo(x+1,y*height,x+4,y*height-1);
-  c.stroke();
+ for(const [x,y] of [[64,23],[75,16],[85,21]]){
+  shape(ink,x-5,y-2,x,y,x+5,y-2,x,y+2);
  }
 }
 const palette=document.querySelector('#colors');
