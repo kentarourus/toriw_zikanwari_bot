@@ -1,30 +1,30 @@
+import {setup} from '../../assets/js/schedule-ui.js';
 
-import {parseDays,tokyoDateKey} from '../../assets/js/timetable-dates.js?v=3';
+import {parseDays} from '../../assets/js/timetable-dates.js?v=3';
 export {parseDays} from '../../assets/js/timetable-dates.js?v=3';
 import {noticeItems} from '../../assets/js/notices.js';
-import {legendFrom,labelsFor,applyColor,applyChangeColor} from '../../assets/js/colors.js';
+import {labelsFor,applyColor,applyChangeColor} from '../../assets/js/colors.js';
 const page=typeof document==='undefined'?{}:document.body.dataset;
 const SHEET_ID=page.sheetId;
 const SNAPSHOT=page.snapshot;
 const $=id=>document.getElementById(id);
-let data=null,selectedKey=null,loading=false;
+let data=null,loading=false;
 let lastAttempt=0;
 const cacheKey='timetable:'+SHEET_ID;
 const timestamp=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',dateStyle:'short',timeStyle:'short'});
 const cell=(rows,r,c)=>String(rows[r]?.[c]??'').trim();
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
 
-function render(){const days=parseDays(data.sheets['時間割'],{referenceDate:data.capturedAt});$('days').replaceChildren();if(!days.length){$('lessons').replaceChildren(el('li','時間割の日付を読み取れませんでした。元のシートをご確認ください。','empty'));return;}
-const today=tokyoDateKey();
-if(!days.some(d=>d.key===selectedKey))selectedKey=(days.find(d=>d.key===today)||days[0]).key;
-for(const d of days){const b=el('button');const isToday=d.key===today;b.type='button';b.classList.toggle('is-today',isToday);b.setAttribute('aria-label',`${d.date}（${d.weekday}）${isToday?'、今日':''}`);b.setAttribute('aria-pressed',String(d.key===selectedKey));if(d.key===selectedKey)b.setAttribute('aria-current','date');b.append(el('span',d.date.split('月')[0]+'月','day-month'),el('strong',d.day),el('span',isToday?'今日':d.weekday+'曜日','day-weekday'));b.onclick=()=>{selectedKey=d.key;render();};$('days').append(b);}
-const chosen=days.find(d=>d.key===selectedKey);$('week').textContent=chosen.week;$('selected-date').textContent=`${chosen.date}（${chosen.weekday}）`;
+const book=typeof document==='undefined'?null:setup(()=>{if(data)render()});
+function render(){
+const chosen=book.show(data);if(!chosen)return;
 const count=chosen.lessons.filter(l=>l.subject).length;$('count').textContent=count?`${count}コマ`:'';$('lessons').replaceChildren();
 if(!count)$('lessons').append(el('li',/[土日]/.test(chosen.weekday)?'この日の授業はありません。':'この日の授業はシートに登録されていません。','empty'));
-else{const last=chosen.lessons.findLastIndex(l=>l.subject);const columnIndex=chosen.columnIndex;const column=String.fromCharCode(65+columnIndex);const legend=legendFrom(data);for(const l of chosen.lessons.slice(0,last+1)){const item=el('li',undefined,l.subject?'':'blank');const style=data.formats?.['時間割']?.[`${column}${l.period+5}`];const [name,...notes]=l.subject.split(/\r?\n/);
+else{const last=chosen.lessons.findLastIndex(l=>l.subject);const legend=chosen.legend;for(const l of chosen.lessons.slice(0,last+1)){const item=el('li',undefined,l.subject?'':'blank');const style=l.style;const [name,...notes]=l.subject.split(/\r?\n/);
 const subject=el('span',name||'未登録','subject');
 if(notes.length)subject.append(el('small',notes.join('\n')));applyChangeColor(subject,style,legend);const details=el('div',undefined,'lesson-detail');details.append(subject);for(const entry of labelsFor(style,legend)){const label=el('span',entry.label,'change-label');applyColor(label,entry);details.append(label);}item.append(el('span',`${l.period}限`,'period'),details);$('lessons').append(item);}}
 
+book.highlight();
 const notices=data.sheets['連絡']??[];
 const plan=$('plan');
 const stamp=cell(notices,0,1).match(/(\d{4})年(\d+)月(\d+)日/);
@@ -100,11 +100,22 @@ export function newestValidSnapshot(candidates) {
    .sort((a,b)=>Date.parse(b.capturedAt)-Date.parse(a.capturedAt))[0] ?? null;
 }
 
+let refreshAgain=false;
 async function refresh() {
  if(loading)return;
  loading=true;
  lastAttempt=Date.now();
  const sync=$('sync');
+ // Start the server snapshot and live request together on first load.
+ const backup=data?null:fetchSavedSnapshot();
+ let awaitingLive=true;
+ if(backup)backup.then(snapshot=>{
+  if(!awaitingLive||data||!validSnapshot(snapshot))return;
+  const age=Date.now()-Date.parse(snapshot.capturedAt);
+  if(age<0||age>3600000)return;
+  data=snapshot;render();
+  sync.textContent=timestamp.format(new Date(snapshot.capturedAt)).split(' ').at(-1)+' 保存分 · 確認中';
+ });
  $('refresh').disabled=true;
  sync.classList.remove('error','ready');
  sync.removeAttribute('title');
@@ -120,15 +131,17 @@ async function refresh() {
   if(!response.ok)throw new Error('sheet unavailable');
   const next=module.readWorkbook(await response.arrayBuffer());
   if(!validSnapshot(next))throw new Error('invalid timetable');
+  awaitingLive=false;
   data=next;
   try{localStorage.setItem(cacheKey,JSON.stringify(next));}catch{}
   render();
   sync.classList.add('ready');
   sync.textContent=timestamp.format(new Date(next.capturedAt)).split(' ').at(-1)+' 更新';
  }catch{
+  awaitingLive=false;
   let local=null;
   try{local=JSON.parse(localStorage.getItem(cacheKey));}catch{}
-  data=newestValidSnapshot([data,local,await fetchSavedSnapshot()]);
+  data=newestValidSnapshot([data,local,await (backup??fetchSavedSnapshot())]);
   if(data)render();
   sync.classList.add('error');
   sync.textContent=data
@@ -137,6 +150,7 @@ async function refresh() {
  }finally{
   loading=false;
   $('refresh').disabled=false;
+  if(refreshAgain){refreshAgain=false;refresh()}
  }
 }
 
@@ -148,7 +162,9 @@ if(typeof document!=='undefined'){
  };
  document.addEventListener('visibilitychange',refreshWhenVisible);
  window.addEventListener('pageshow',event=>{if(event.persisted)refresh();});
- window.addEventListener('online',refresh);
+ const forceRefresh=()=>{if(loading)refreshAgain=true;else refresh()};
+ window.addEventListener('online',forceRefresh);
+ document.addEventListener('daychange',forceRefresh);
  window.setInterval(refreshWhenVisible,5*60000);
  refresh();
 }

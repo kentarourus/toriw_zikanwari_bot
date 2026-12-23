@@ -37,6 +37,7 @@ window.testAppearance=(()=>{
 <script type="module" src="app.js"></script>
 <script type="module" src="view.js"></script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="../../assets/icons/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="../../assets/icons/icon-180.png"><script src="../../assets/js/pwa.js?v=21" type="module"></script><script src="../../assets/js/analytics.js" type="module"></script>
+<link rel="stylesheet" href="../../assets/styles/daybook.css">
 </head>
 <body data-sheet-id="1CYUGY1rgouxBW6_D-h6Fm4uanBwCXyeb102T8nU1qJ0" data-sheet-url="https://docs.google.com/spreadsheets/d/1CYUGY1rgouxBW6_D-h6Fm4uanBwCXyeb102T8nU1qJ0/edit" data-snapshot="../../data/3-1.json" data-tab="schedule">
 <header><div class="bar">
@@ -79,12 +80,29 @@ window.testAppearance=(()=>{
  <div class="weather-row"><a href="https://open-meteo.com/" target="_blank" rel="noopener">予報提供 Open-Meteo ↗</a><button id="show">時間割で見る</button></div>
 </dialog>
 <div class="columns">
+<dialog id="preferences" aria-labelledby="prefs-heading">
+<form id="options">
+<div class="weather-row"><h2 id="prefs-heading">時間割の設定</h2><button type="button" id="close-options" aria-label="閉じる">×</button></div>
+<label>最初に表示する日<select name="start"><option value="auto">放課後に切り替え</option><option value="today">今日</option><option value="next">次の授業日</option></select></label>
+<label>放課後の切り替え<input type="time" name="cutoff" required></label>
+<label>過去の時間割<select name="history"><option value="7">7日分</option><option value="3">3日分</option><option value="1">1日分</option><option value="0">表示しない</option></select></label>
+<label>景色のアニメーション<input type="checkbox" name="motion"></label>
+<label>復習チェックリスト<input type="checkbox" name="review"></label>
+<label>授業中・次の授業を表示<input type="checkbox" name="highlight"></label>
+<details><summary>授業時刻を設定</summary>
+<p>入力した時限だけを強調します。短縮日課は「今日のみ」で設定できます。</p>
+<label>時程<select name="mode"><option value="normal">通常日課</option><option value="special">今日のみ</option></select></label>
+<div id="slots"></div></details>
+<p id="time-error" role="alert"></p>
+<button id="save-options">設定を保存</button>
+</form></dialog>
 <section id="schedule">
-<div class="heading"><h2>時間割</h2><span id="week"></span><span id="count"></span></div>
+<div class="heading"><h2>時間割</h2><span id="week"></span><span id="count"></span><button id="gear" aria-label="時間割の設定" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/></svg></button></div>
 <nav id="days" aria-label="日付"></nav>
 <h3 id="selected-date" class="sr"></h3>
 <button id="plan" hidden><i data-icon="calendar"></i><span></span><i data-icon="right"></i></button>
-<ol id="lessons"></ol>
+<p id="past-note"></p><ol id="lessons"></ol>
+<details id="review" hidden><summary id="review-title"></summary><div id="review-list"></div></details>
 </section>
 <div class="side">
 <section id="news">

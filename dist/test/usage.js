@@ -1,5 +1,6 @@
 // Only these fixed event names may leave the browser. No page/session identifiers.
 export const metrics = Object.freeze({
+ past:'過去の時間割',returnToday:'放課後に今日へ',tomorrow:'明日を選択',dateChange:'日付の変更',reviewOpen:'振り返りを開く',reviewCheck:'復習チェック操作',
  open:'試作画面を表示', schedule:'時間割タブ', news:'連絡事項タブ', links:'リンクタブ',
  swipe:'スワイプ切替', back:'3秒以内に元のタブへ', today:'今日を選択', other:'別の日を選択',
  plan:'予定から連絡を開く', expand:'連絡を展開', refresh:'手動更新', repeat:'30秒以内に再更新',

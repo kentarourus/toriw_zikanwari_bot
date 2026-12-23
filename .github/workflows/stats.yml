@@ -50,6 +50,8 @@ jobs:
         run: node scripts/update-snapshots.mjs
       - name: Validate timetable dates
         run: node --test scripts/test-timetable-dates.mjs
+      - name: Save seven days of timetable history
+        run: node scripts/history.mjs
       - name: Save new counts
         id: save
         run: |

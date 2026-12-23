@@ -18,15 +18,16 @@ const buttons=[...document.querySelectorAll('.dock button')];
 function switchTab(id){
 
  document.body.dataset.tab=id;
+ document.dispatchEvent(new Event('tabchange'));
  for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.target===id));
  if(matchMedia('(max-width:780px)').matches)window.scrollTo(0,0);
  else document.getElementById(id).scrollIntoView({block:'nearest'});
 }
-for(const button of buttons)button.onclick=()=>switchTab(button.dataset.target);
+for(const button of buttons)button.onclick=e=>{if(skipClick&&e.detail)return;switchTab(button.dataset.target)};
 const dock=document.querySelector('.dock');
-let startX=null;
+let startX=null,skipClick=false;
 dock.onpointerdown=event=>{
- if(event.isPrimary)startX=event.clientX;
+ if(event.isPrimary){skipClick=false;startX=event.clientX}
 };
 dock.onpointercancel=()=>{startX=null;};
 dock.onpointerup=event=>{
@@ -34,6 +35,7 @@ dock.onpointerup=event=>{
  const dx=event.clientX-startX;
  startX=null;
  if(Math.abs(dx)<24)return;
+ skipClick=true;
  const bounds=dock.getBoundingClientRect();
  const index=Math.floor((event.clientX-bounds.left)*buttons.length/bounds.width);
  switchTab(buttons[Math.max(0,Math.min(index,buttons.length-1))].dataset.target);
@@ -89,6 +91,7 @@ function draw(){
  if(document.hidden)return;
  const preview=document.querySelector('#weather').open;
  if(!visible&&!preview)return;
+ if(!canvas.clientWidth||!canvas.clientHeight)return;
  const scene=conditions();
  sample.setAttribute('title',scene.phase==='night'&&scene.sky==='sun'?constellations[scene.season].name:'');
  const caption=document.getElementById('star-name');
@@ -105,7 +108,7 @@ function draw(){
  const rainfall=rain&&rainLayer(base.width*116/base.height,sky==='storm',phase==='night');
  let last=-Infinity;
  function frame(now=performance.now()){
-  if(!motion.matches&&(snow||rain||cloud))timer=requestAnimationFrame(frame);
+  if(document.body.dataset.animation!=='off'&&!motion.matches&&(snow||rain||cloud))timer=requestAnimationFrame(frame);
   if(now-last<(rain?30:60))return;
   last=now;
   const t=motion.matches?0:performance.now()/1000;
@@ -135,6 +138,7 @@ function draw(){
  }
  frame();
 }
+document.addEventListener('scenerychange',draw);
 motion.addEventListener('change',draw);
 new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;draw()}).observe(canvas);
 document.addEventListener('visibilitychange',draw);

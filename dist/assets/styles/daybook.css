@@ -1,0 +1,27 @@
+#schedule,.side{min-width:0}
+.day-strip{display:grid;grid-template-columns:32px minmax(0,1fr) 32px;align-items:center;gap:3px;margin:0 -6px 14px}
+.day-strip #days{margin:0;scrollbar-width:none;padding:0}
+.day-strip>button{font-size:25px;color:var(--teal);height:64px}
+.day-strip>button:disabled{opacity:.22;cursor:default}
+#days{overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:var(--line) transparent;overscroll-behavior-x:contain;padding-bottom:4px}
+#days button{flex:0 0 calc((100% - 15px)/4);scroll-snap-align:start}
+#days .is-today:not([aria-pressed=true]){box-shadow:inset 0 0 0 1px var(--teal)}
+#gear{display:grid;place-items:center;width:40px;height:40px;color:var(--teal)}
+#past-note{font-size:13px;color:var(--muted);margin:0 0 10px}
+#past-note:empty{display:none}
+#lessons{touch-action:pan-y pinch-zoom}
+#lessons .current-period{box-shadow:inset 3px 0 var(--teal)}
+.lesson-state{margin-left:auto;white-space:nowrap;color:var(--teal);font-size:12px;font-weight:bold}
+#review{margin-top:16px;border-top:1px solid var(--line)}
+#review summary,#preferences summary{padding:12px 0}
+#review label,#options label,#slots>div{display:flex;align-items:center;gap:8px;min-height:48px;border-bottom:1px solid var(--line)}
+#review label:has(:checked){color:var(--muted);text-decoration:line-through}
+#review input,#options input[type=checkbox]{width:20px;height:20px;accent-color:var(--active)}
+#preferences{width:min(94vw,430px);max-height:90dvh;overflow:auto;overscroll-behavior:contain;border:0;border-radius:18px;padding:16px;background:var(--paper);color:var(--ink);font-size:14px}
+#preferences::backdrop{background:#08192770}
+#options label,#slots>div{justify-content:space-between}
+#options select,#options input[type=time]{font:inherit;max-width:57%;min-width:0;padding:6px;background:var(--stripe);color:var(--ink);border:1px solid var(--line);border-radius:9px;min-height:40px}
+#slots input[type=time]{width:39%}
+#close-options{font-size:24px;width:44px;height:44px}
+#time-error{color:var(--danger)}
+#save-options{background:var(--active);color:white;min-height:46px;width:100%;border-radius:12px;margin-top:12px}
