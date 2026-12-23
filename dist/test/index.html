@@ -1,1 +1,58 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>下部ナビの動き · プレビュー</title><link rel="stylesheet" href="./preview.css"><script src="./preview.js?v=3" type="module"></script><header><a href="../">クラス一覧</a><h1>F案の見た目・もっちりナビ</h1><p>2–3の画面で、下部のボタンを押す・横にスライドして試せます。</p></header><main><section class="controls"><h2>動きの設定</h2><label>収まるまでの時間 <output id="duration-value"></output><input id="duration" type="range" min="120" max="800" step="20" value="440"></label><label>跳ね返りの強さ <output id="bounce-value"></output><input id="bounce" type="range" min="1" max="1.7" step=".02" value="1.38"></label><label>ドラッグ中の伸び <output id="stretch-value"></output><input id="stretch" type="range" min="0" max=".1" step=".005" value=".035"></label><label>端で引っ張れる量 <output id="resistance-value"></output><input id="resistance" type="range" min="0" max=".5" step=".02" value=".16"></label><button id="reset">おすすめに戻す</button><p>設定はこの端末に保存されます。本番の動きには影響しません。</p><p>端末で「視差効果を減らす」などが有効な場合、動きを抑えます。</p></section><section class="phone"><iframe title="2–3 時間割の動作プレビュー" src="./demo.html"></iframe></section></main></html>
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2年3組｜時間割と連絡</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+<script type="module" src="view.js"></script>
+</head>
+<body data-sheet-id="1H4x9oAtptNot0MAiy-uahZb0Cp6czbAjat3g28bqP98" data-sheet-url="https://docs.google.com/spreadsheets/d/1H4x9oAtptNot0MAiy-uahZb0Cp6czbAjat3g28bqP98/edit" data-snapshot="../data/2-3.json" data-tab="schedule">
+<header><div class="bar">
+<a href="https://kentarourus.github.io/toriw_zikanwari_bot/" class="home"><i data-icon="grid"></i>クラス一覧</a>
+<span id="sync" role="status"></span>
+<button id="refresh" aria-label="更新"><i data-icon="refresh"></i></button>
+<button id="palette" popovertarget="colors" aria-label="配色と書体を選ぶ"><i data-icon="palette"></i></button>
+<div id="colors" popover aria-label="配色と書体"><strong>配色</strong>
+ <button data-color="green">深緑</button>
+ <button data-color="wine">臙脂</button>
+ <button data-color="navy">明るめの紺</button>
+ <strong>書体</strong>
+ <button data-font="A">A　Zen Old Mincho</button>
+ <button data-font="B">B　Shippori Mincho</button>
+ <button data-font="C">C　Zen Kaku Gothic New</button>
+ <button data-font="D">D　Klee One</button>
+ <button data-font="E">E　Kaisei Tokumin</button>
+ <button data-font="system">従来の書体</button>
+</div>
+<button id="theme" aria-label="ダークモード"><i data-icon="moon"></i></button>
+</div></header>
+<main>
+<div class="hero"><canvas aria-hidden="true"></canvas>
+<div><div class="school">鳥取西高等学校</div><h1>2<span>年</span>3<span>組</span></h1></div>
+</div>
+<div class="columns">
+<section id="schedule">
+<div class="heading"><h2>時間割</h2><span id="week"></span><span id="count"></span></div>
+<nav id="days" aria-label="日付"></nav>
+<h3 id="selected-date" class="sr"></h3>
+<button id="plan" hidden><i data-icon="calendar"></i><span></span><i data-icon="right"></i></button>
+<ol id="lessons"></ol>
+</section>
+<div class="side">
+<section id="news">
+<div class="heading"><h2>連絡事項</h2><span id="notice-date"></span></div>
+<div id="notice-content"></div>
+</section>
+<section id="related-links"><div class="heading"><h2>関連リンク</h2></div>
+<a id="source-link"><span></span></a><a id="lesson-change-link"><span></span></a><a id="health-link"><span></span></a><a id="feedback-link"><span></span></a>
+</section>
+</div></div>
+</main>
+<nav class="dock" aria-label="ページ切り替え">
+<button data-target="schedule" aria-pressed="true"><i data-icon="calendar"></i>時間割</button>
+<button data-target="news" aria-pressed="false"><i data-icon="bell"></i>連絡事項</button>
+<button data-target="related-links" aria-pressed="false"><i data-icon="link"></i>リンク</button>
+</nav>
+</body></html>

@@ -1,20 +1,7 @@
-const CACHE = 'timetable-test-v12';
+const CACHE = 'timetable-test-v13';
 const APP_FILES = [
-  './',
-  './index.html',
-  './assets/styles/style.css',
-  './assets/styles/colors.css',
-  './assets/styles/ui.css?v=15',
-  './assets/styles/portal.css',
-  './assets/js/app.js?v=16',
-  './assets/js/pwa.js?v=12',
-  './assets/js/notices.js',
-  './assets/styles/install.css',
-  './assets/js/colors.js',
-  './assets/js/workbook.js',
-  './assets/icons/icon-192.png',
-  './assets/icons/icon-512.png',
-  './data/2-3.json',
+ './','./index.html','./style.css','./view.js','./app.js','./colors.js',
+ './notices.js','./timetable-dates.js?v=3','./workbook.js?v=15','../data/2-3.json'
 ];
 
 self.addEventListener('install', event => {
