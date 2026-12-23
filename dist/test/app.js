@@ -44,13 +44,37 @@ root.replaceChildren();
 const add=(title,texts)=>{const entries=texts.map(v=>String(v??'').trim()).filter(Boolean);const block=el('section',undefined,'notice-block');block.append(el('h3',title));if(entries.length){if(title==='本日の予定'){for(const t of entries)block.append(el('p',t));}else{const list=el('ul',undefined,'notice-items');for(const text of entries.flatMap(noticeItems)){const item=el('li');item.append(el('p',text));list.append(item);}block.append(list);}}else{const empty=el('p',' ','notice-empty');empty.setAttribute('aria-label','現在、連絡はありません');block.append(empty);}
 if(title!=='本日の予定'&&entries.length){
  const details=el('details');
- details.open=previous.get(title)??title==='クラスの連絡';
+ const section=title==='クラスの連絡'?'class':title==='学校からのお知らせ'?'school':'grade';
+ const stateKey='toriw-notice-v1:'+SHEET_ID+':'+section;
+ let expanded=section==='class';
+ try{
+  const value=localStorage.getItem(stateKey);
+  if(value!==null)expanded=value==='open';
+ }catch{}
+ details.open=previous.get(title)??expanded;
+ let lastOpen=details.open;
+ details.addEventListener('toggle',()=>{
+  if(!details.isConnected||details.open===lastOpen)return;
+  lastOpen=details.open;
+  try{localStorage.setItem(stateKey,details.open?'open':'closed')}catch{}
+ });
  block.querySelector('h3').remove();
  details.append(el('summary',title),...block.childNodes);
  block.append(details);
 }
 root.append(block);};
-const sourceStatus=cell(rows,0,0);if(sourceStatus&&!/^\d+$/.test(sourceStatus))root.append(el('p',sourceStatus,'notice-status'));
+const sourceStatus=cell(rows,0,0);
+if(sourceStatus==='#REF!'&&!rows.slice(1).some(row=>row.some(value=>String(value??'').trim()))){
+ $('notice-date').textContent='';
+ root.append(el('p','元のシートで参照エラー（#REF!）が発生しているため、連絡を表示できません。','notice-status'));
+ const source=el('a','元のスプレッドシートを開く ↗');
+ source.href=page.sheetUrl;
+ source.target='_blank';
+ source.rel='noopener';
+ root.append(source);
+ return;
+}
+if(sourceStatus&&!/^\d+$/.test(sourceStatus))root.append(el('p',sourceStatus,'notice-status'));
 add('本日の予定',[cell(rows,3,2)]);
 add('クラスの連絡',rows.slice(3).map(r=>String(r[11]??'').trim()).filter(v=>v&&!/^[\s・提出物入力行事等]+$/.test(v)));
 const grade=rows.slice(3).map(r=>String(r[5]??'').trim()).find(v=>/^\d+年生$/.test(v));

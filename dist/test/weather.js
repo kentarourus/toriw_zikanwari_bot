@@ -67,6 +67,21 @@ function render(){
  }
 }
 export function startForecast(draw){
+ const previewKey='toriw-scenery-v1:'+document.body.dataset.sheetId;
+ try{
+  const saved=JSON.parse(localStorage.getItem(previewKey));
+  for(const f of fields){
+   if([...f.options].some(o=>o.value===saved?.[f.id]))f.value=saved[f.id];
+  }
+ }catch{}
+ function saveScene(){
+  try{
+   if(fields.some(f=>f.value)){
+    localStorage.setItem(previewKey,JSON.stringify(Object.fromEntries(fields.map(f=>[f.id,f.value]))));
+   }else localStorage.removeItem(previewKey);
+  }catch{}
+  update();
+ }
  function update(){render();draw()}
  async function refresh(force=false){
   if(busy)return;
@@ -85,8 +100,8 @@ export function startForecast(draw){
  $('forecast').onclick=()=>{$('weather').showModal();update()};
  $('show').onclick=$('dismiss').onclick=()=>$('weather').close();
  $('weather').onclose=draw;
- $('auto').onclick=()=>{fields.forEach(f=>f.value='');update()};
- fields.forEach(f=>f.onchange=update);
+ $('auto').onclick=()=>{fields.forEach(f=>f.value='');saveScene()};
+ fields.forEach(f=>f.onchange=saveScene);
  $('retry').onclick=()=>refresh(true);
  window.addEventListener('online',()=>refresh(true));
  window.addEventListener('offline',update);
