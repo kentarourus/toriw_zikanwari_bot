@@ -1,6 +1,6 @@
 import {fetchStats} from './stats-api.mjs';
 import {metrics} from '../dist/test/usage.js';
-import {appendFileSync} from 'node:fs';
+import {appendFileSync,readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 
 export function aggregate(result){
@@ -22,7 +22,8 @@ export function range(now,days){
  return {start:new Date(end-days*86400000).toISOString(),end:new Date(end-1).toISOString()};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const {GOATCOUNTER_SITE:site,GOATCOUNTER_API_KEY:token,GITHUB_STEP_SUMMARY:file}=process.env;
+ const {GOATCOUNTER_API_KEY:token,GITHUB_STEP_SUMMARY:file}=process.env;
+ const site=process.env.GOATCOUNTER_SITE||JSON.parse(readFileSync('dist/stats/config.json','utf8')).site;
  if(site!=='toriw-zikanwari-bot'||!token)throw Error('Missing site configuration');
  const now=Date.now();
  const lines=['## /test/ 操作集計（日本時間）','同意したページ表示ごとに各項目最大1件。人数・総クリック数ではありません。5件未満は非表示。集計遅延あり。'];
