@@ -111,7 +111,31 @@ body:not([data-tab=schedule]) #schedule,body:not([data-tab=news]) #news,body:not
 #colors{width:min(270px,90vw);max-height:calc(100dvh - 80px);overflow:auto;font:14px/1.5 system-ui,sans-serif}
 #colors strong{display:block;padding:8px 14px 4px;color:var(--muted);font-size:12px}
 #colors strong:nth-of-type(2){margin-top:6px;border-top:1px solid var(--line)}
-[data-type] body{font-family:var(--body-font),sans-serif}
-[data-type] :is(.school,h1 span,h2,h3){font-family:var(--heading-font),serif}
-[data-type] h1,[data-type] #days strong{font-family:"IBM Plex Sans",sans-serif}
-[data-type] :is(.period,#sync){font-family:"IBM Plex Mono",var(--body-font),monospace}
+
+.hero>div{position:static}
+.hero h1,.school{position:relative}
+#forecast{display:flex;align-items:center;font-size:12px;min-height:25px;font-weight:600;color:var(--teal)}
+#forecast:after{content:"";position:absolute;inset:0}
+#forecast i,#forecast svg{width:14px;height:14px}
+#weather{border:0;border-radius:20px;color:var(--ink);background:var(--paper);width:min(420px,94vw);padding:14px 18px 18px;max-height:92dvh;overscroll-behavior:contain}
+#weather::backdrop{background:#08192770}
+#weather h2{font-size:19px}
+.weather-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#weather button{color:var(--teal);font-weight:600;font-size:13px;min-height:44px;min-width:44px}
+#weather #dismiss{font-size:26px;border-radius:50%;background:var(--stripe)}
+#weather #show{background:var(--active);color:white;padding:0 14px;border-radius:12px}
+#weather small,#weather a,#selectors label{font-size:12px;color:var(--muted)}
+#weather a{text-decoration:underline}
+#weather small{display:block;line-height:1.5}
+#current{margin:12px 0 8px;font-weight:bold}
+#hours{display:grid;grid-template-columns:repeat(3,1fr);background:var(--tint);border-radius:12px;text-align:center;font-size:13px}
+#hours span{padding:8px 0;white-space:pre-line}
+#hours+.weather-row{border-bottom:1px solid var(--line);margin-bottom:6px}
+#sample{display:block;position:static;width:100%;height:clamp(100px,18vh,164px);mask-image:none;border-radius:12px;background:var(--stripe)}
+#selectors{display:flex;gap:8px;margin:10px 0}
+#selectors label{flex:1;min-width:0}
+#selectors select{display:block;width:100%;height:44px;background:var(--stripe);border:1px solid var(--line);border-radius:10px;padding:0 5px;font-size:16px;color:var(--ink)}
+#weather .weather-row:last-child{margin-top:12px}
+
+body,button,select,#colors,h1,h1 span,#days strong,.period,#sync,#selectors select{font-family:var(--font,"Zen Kaku Gothic New",sans-serif)}
+#weather button:disabled{color:var(--muted);opacity:.65}

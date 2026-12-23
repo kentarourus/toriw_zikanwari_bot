@@ -30,8 +30,24 @@
 </div></header>
 <main>
 <div class="hero"><canvas aria-hidden="true"></canvas>
-<div><div class="school">鳥取西高等学校</div><h1>2<span>年</span>3<span>組</span></h1></div>
+<div><div class="school">鳥取西高等学校</div><h1>2<span>年</span>3<span>組</span></h1>
+<button id="forecast" aria-haspopup="dialog"><span>学校の天気</span><i data-icon="right"></i></button></div>
 </div>
+<dialog id="weather" aria-labelledby="weather-title">
+ <div class="weather-row"><h2 id="weather-title">鳥取西高周辺の天気</h2><button id="dismiss" aria-label="閉じる">×</button></div>
+ <div id="current" role="status">天気を取得中…</div>
+ <div id="hours"></div>
+ <div class="weather-row"><small id="stamp"></small><button id="retry">再取得</button></div>
+ <div class="weather-row"><strong>景色のプレビュー</strong><button id="auto">自動に戻す</button></div>
+ <canvas id="sample" aria-hidden="true"></canvas>
+ <div id="selectors">
+  <label>天気<select id="sky"><option value="">自動</option><option value="sun">晴れ</option><option value="cloud">曇り</option><option value="rain">雨</option><option value="snow">雪</option><option value="fog">霧</option><option value="storm">雷雨</option></select></label>
+  <label>時間帯<select id="phase"><option value="">自動</option><option value="dawn">早朝</option><option value="day">昼</option><option value="dusk">夕方</option><option value="night">夜</option></select></label>
+  <label>季節<select id="season"><option value="">自動</option><option value="spring">春</option><option value="summer">夏</option><option value="autumn">秋</option><option value="winter">冬</option></select></label>
+ </div>
+ <small>変更は景色だけに反映されます。再読み込みで自動に戻ります。</small>
+ <div class="weather-row"><a href="https://open-meteo.com/" target="_blank" rel="noopener">予報提供 Open-Meteo ↗</a><button id="show">時間割で見る</button></div>
+</dialog>
 <div class="columns">
 <section id="schedule">
 <div class="heading"><h2>時間割</h2><span id="week"></span><span id="count"></span></div>
