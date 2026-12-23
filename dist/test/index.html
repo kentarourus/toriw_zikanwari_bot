@@ -4,6 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>2年3組｜時間割と連絡</title>
+<script>
+// Restore before the stylesheet can paint the default palette.
+window.testAppearance=(()=>{
+ const key='toriw-test-appearance-v1';
+ const root=document.documentElement;
+ function restore(){
+  try{
+   const saved=localStorage.getItem(key);
+   const {color,mode}=saved?JSON.parse(saved):{
+    color:localStorage.getItem('palette'),mode:localStorage.getItem('theme')
+   };
+   root.dataset.color=['wine','navy','green'].includes(color)?color:'green';
+   root.classList.toggle('dark',mode==='dark');
+   if(!saved&&(color||mode))save();
+  }catch{}
+ }
+ function save(){
+  try{
+   localStorage.setItem(key,JSON.stringify({
+    color:root.dataset.color,mode:root.classList.contains('dark')?'dark':'light'
+   }));
+  }catch{}
+ }
+ restore();
+ return {key,save,restore};
+})();
+</script>
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
 <script type="module" src="view.js"></script>

@@ -300,26 +300,34 @@ palette.addEventListener('click',event=>{
  if(!button)return;
  if(button.dataset.font){
   setType(button.dataset.font);
-  localStorage.setItem('toriw-test-type',button.dataset.font);
+  try{localStorage.setItem('toriw-test-type',button.dataset.font)}catch{}
   palette.hidePopover();
   return;
  }
  applyColor(button.dataset.color);
- localStorage.setItem('palette',button.dataset.color);
+ window.testAppearance.save();
  palette.hidePopover();
 });
-applyColor(localStorage.getItem('palette')||'green');
 function applyTheme(dark){
  document.documentElement.classList.toggle('dark',dark);
  icon(theme.querySelector('i'),dark?'sun':'moon');
  theme.setAttribute('aria-label',dark?'ライトモード':'ダークモード');
  draw();
 }
-applyTheme(localStorage.getItem('theme')==='dark');
+function syncAppearance(){
+ window.testAppearance.restore();
+ applyColor(document.documentElement.dataset.color||'green');
+ applyTheme(document.documentElement.classList.contains('dark'));
+}
+syncAppearance();
+window.addEventListener('storage',e=>{
+ if(e.key===window.testAppearance.key||e.key===null)syncAppearance();
+});
+window.addEventListener('pageshow',e=>{if(e.persisted)syncAppearance()});
 theme.onclick=()=>{
  const dark=!document.documentElement.classList.contains('dark');
- localStorage.setItem('theme',dark?'dark':'light');
  applyTheme(dark);
+ window.testAppearance.save();
 };
 new ResizeObserver(draw).observe(canvas);
 const types={A:'Zen Old Mincho',B:'Shippori Mincho',C:'Zen Kaku Gothic New',D:'Klee One',E:'Kaisei Tokumin'};
@@ -335,6 +343,8 @@ function setType(choice){
  document.documentElement.style.setProperty('--font',font?'"'+font+'",sans-serif':'system-ui,sans-serif');
  for(const b of palette.querySelectorAll('[data-font]'))b.setAttribute('aria-pressed',String(b.dataset.font===choice));
 }
-setType(localStorage.getItem('toriw-test-type')||'C');
+let initialType='C';
+try{initialType=localStorage.getItem('toriw-test-type')||'C'}catch{}
+setType(initialType);
 startForecast(draw);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');

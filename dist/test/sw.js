@@ -1,4 +1,4 @@
-const CACHE = 'timetable-test-v15';
+const CACHE = 'timetable-test-v16';
 const APP_FILES = [
  './','./index.html','./style.css','./view.js','./weather.js','./usage.js','./app.js','./colors.js',
  './notices.js','./timetable-dates.js?v=3','./workbook.js?v=15','../data/2-3.json'
