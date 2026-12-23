@@ -1,3 +1,4 @@
+import {mark} from './usage.js';
 import {parseDays,tokyoDateKey} from './timetable-dates.js?v=3';
 export {parseDays} from './timetable-dates.js?v=3';
 import {noticeItems} from './notices.js';
@@ -78,6 +79,7 @@ export function newestValidSnapshot(candidates) {
 async function refresh() {
  if(loading)return;
  loading=true;
+ const started=performance.now();
  lastAttempt=Date.now();
  const sync=$('sync');
  $('refresh').disabled=true;
@@ -98,12 +100,15 @@ async function refresh() {
   data=next;
   try{localStorage.setItem(cacheKey,JSON.stringify(next));}catch{}
   render();
+  const elapsed=performance.now()-started;
+  mark(elapsed<2000?'fast':elapsed<5000?'medium':'slow');
   sync.classList.add('ready');
   sync.textContent=timestamp.format(new Date(next.capturedAt)).split(' ').at(-1)+' 更新';
  }catch{
   let local=null;
   try{local=JSON.parse(localStorage.getItem(cacheKey));}catch{}
   data=newestValidSnapshot([data,local,await fetchSavedSnapshot()]);
+  mark(data?'fallback':'error');
   if(data)render();
   sync.classList.add('error');
   sync.textContent=data

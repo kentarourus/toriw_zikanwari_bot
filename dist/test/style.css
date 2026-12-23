@@ -88,7 +88,7 @@ details[open] summary:after{content:'−'}
 canvas{width:68%;mask-image:linear-gradient(90deg,transparent,#000 37%)}
 h1{font-size:48px}
 .school{font-size:11px}
-.columns{display:block;padding:20px 0 calc(98px + env(safe-area-inset-bottom))}
+.columns{display:block;padding:20px 0 0}
 .side{padding:0;border:0}
 .heading{margin-bottom:12px}
 h2{font-size:20px}
@@ -139,3 +139,9 @@ body:not([data-tab=schedule]) #schedule,body:not([data-tab=news]) #news,body:not
 
 body,button,select,#colors,h1,h1 span,#days strong,.period,#sync,#selectors select{font-family:var(--font,"Zen Kaku Gothic New",sans-serif)}
 #weather button:disabled{color:var(--muted);opacity:.65}
+
+#usage{margin:18px 0 calc(98px + env(safe-area-inset-bottom));color:var(--muted);font-size:13px;max-width:630px}
+#usage summary{cursor:pointer;padding:12px 0}
+#usage a{text-decoration:underline}
+#usage label{display:flex;align-items:center;gap:9px;min-height:44px;color:var(--ink);font-size:15px}
+#usage input{width:20px;height:20px;accent-color:var(--active)}
