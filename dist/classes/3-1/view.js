@@ -135,6 +135,34 @@ function draw(){
 motion.addEventListener('change',draw);
 new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;draw()}).observe(canvas);
 document.addEventListener('visibilitychange',draw);
+// Approximate geocentric Moon–Sun elongation, days from J2000.
+function moonAngle(ms){
+ const d=ms/86400000-10957.5;
+ const rad=Math.PI/180;
+ const D=(297.8502+12.19074912*d)*rad;
+ const M=(357.5291+.98560028*d)*rad;
+ const L=(134.9634+13.06499295*d)*rad;
+ const F=(93.2721+13.22935024*d)*rad;
+ return D+rad*(6.289*Math.sin(L)+1.274*Math.sin(2*D-L)+.658*Math.sin(2*D)
+  +.214*Math.sin(2*L)-2.101*Math.sin(M)-.114*Math.sin(2*F)
+  +.059*Math.sin(2*D-2*L)+.057*Math.sin(2*D-M-L));
+}
+function moon(ctx,x,y,r,angle){
+ const k=Math.cos(angle);
+ ctx.save();
+ ctx.translate(x,y);
+ ctx.scale(Math.sin(angle)<0?-r:r,r);
+ ctx.fillStyle='#fff6cc';
+ ctx.beginPath();
+ ctx.arc(0,0,1,-Math.PI/2,Math.PI/2);
+ // Project the terminator onto the disk without painting over the sky.
+ for(let i=48;i>=0;i--){
+  const a=Math.PI*(i/48-.5);
+  ctx.lineTo(k*Math.cos(a),Math.sin(a));
+ }
+ ctx.closePath();ctx.fill();
+ ctx.restore();
+}
 function paint(target,{phase,sky,season},preview){
  const night=phase==='night',snow=sky==='snow',wet=sky==='storm'||sky==='rain';
  const dark=night||sky==='storm';
@@ -146,11 +174,14 @@ function paint(target,{phase,sky,season},preview){
  c.scale(2,2);
  let seed=312;
  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
- const ink=getComputedStyle(document.documentElement).getPropertyValue('--teal').trim();
- const paper=night?'#132139':'#f1f4ee';
+ // Text colors brighten in dark mode. Landscape shadows must stay dark.
+ const dim=document.documentElement.classList.contains('dark');
+ const accent=({wine:'#8d2545',navy:'#305b97'})[document.documentElement.dataset.color]||'#006b60';
+ const ink=night?'#071228':accent;
+ const paper=night?'#697e99':'#f1f4ee';
  const mix=amount=>'color-mix(in srgb, '+ink+' '+amount+'%, '+paper+')';
  const foliage={spring:'#de96ac',summer:'#428654',autumn:'#c86832',winter:'#738999'}[season];
- const grove=n=>'color-mix(in srgb, '+mix(n)+' 60%, '+foliage+' 40%)';
+ const grove=n=>night?mix(n):'color-mix(in srgb, '+mix(n)+' 68%, '+foliage+' 32%)';
  // Courtyard view, looking past the wooden screen toward Kyusho.
  const unit=Math.min(width/225,height/116);
  c.translate(width-unit*240,height-unit*116);
@@ -177,9 +208,13 @@ function paint(target,{phase,sky,season},preview){
  }
  if(sky==='sun'||sky==='cloud'){
   const cy=night?22:phase==='day'?24:40;
-  oval(208,cy,17,17,'#fff2b535');
-  oval(208,cy,night?9:12,night?9:12,night?'#fff6cc':'#ffdb87');
-  if(night)oval(212,cy-3,8,8,gradient);
+  if(night){
+   oval(208,cy,10,10,gradient);
+   moon(c,208,cy,10,moonAngle(Date.now()));
+  }else{
+   oval(208,cy,17,17,'#fff2b535');
+   oval(208,cy,12,12,'#ffdb87');
+  }
  }
  if(sky!=='sun')rect(left,116-height/unit,240-left,height/unit,sky==='storm'?'#283448cf':night?'#53607b66':'#a9b8c5a1');
  if(sky==='storm')shape('#ffe7ac',207,8,194,25,202,24,195,37,212,18,204,20);
@@ -280,6 +315,7 @@ function paint(target,{phase,sky,season},preview){
  }
  if(sky==='fog')rect(left,0,240-left,116,'#cedee954');
  if(phase==='dusk'||phase==='dawn')rect(left,0,240-left,116,'#ff905d21');
+ if(dim&&!night)rect(left,0,240-left,116,'#0e1a3652');
  if(night||phase==='dusk'){
   if(night)rect(left,0,240-left,116,'#08173748');
   for(const x of [65,70,85,95,100])rect(x,68,4,5,'#ffda8a');
