@@ -1,4 +1,4 @@
-const CACHE = 'school-daybook-test-v19';
+const CACHE = 'school-daybook-test-v20';
 const APP_FILES = [
  '../assets/js/navigation.js','../assets/js/usage.js','../assets/js/daybook.js','../assets/js/schedule-ui.js','../assets/js/timetable-dates.js?v=3','../assets/js/colors.js','../assets/styles/daybook.css','../data/history-2-3.json',
  './','./index.html','./style.css','./view.js','./weather.js','./usage.js','./app.js','./colors.js',
@@ -15,7 +15,19 @@ self.addEventListener('activate', event => {
   self.clients.claim();
 });
 
-self.addEventListener('fetch', event => {
+// Serve installed code immediately. Always keep HTML and timetable data network-first.
+const staticFiles=new Set(APP_FILES.map(p=>new URL(p,self.registration.scope)).filter(u=>/\.(js|css)$/.test(u.pathname)).map(u=>u.href));
+self.addEventListener('fetch',event=>{
+ if(event.request.method==='GET'&&staticFiles.has(event.request.url)){
+  const cache=caches.open(CACHE);
+  const hit=cache.then(c=>c.match(event.request));
+  const update=fetch(event.request,{cache:'no-cache'});
+  event.waitUntil(Promise.all([cache,update]).then(([c,r])=>{
+   if(r.ok)return c.put(event.request,r.clone());
+  }).catch(()=>{}));
+  event.respondWith(hit.then(r=>r||update));
+  return;
+ }
   if (event.request.method !== 'GET' || new URL(event.request.url).origin !== location.origin) return;
   if (event.request.mode === 'navigate') {
     event.respondWith(fetch(event.request).then(response => {

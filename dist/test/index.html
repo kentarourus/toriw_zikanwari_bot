@@ -3,6 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="modulepreload" href="../assets/js/schedule-ui.js">
+<link rel="modulepreload" href="../assets/js/daybook.js">
+<link rel="modulepreload" href="../assets/js/timetable-dates.js?v=3">
+<link rel="modulepreload" href="../assets/js/colors.js">
+<link rel="modulepreload" href="../assets/js/navigation.js">
+<link rel="modulepreload" href="../assets/js/usage.js">
+<link rel="modulepreload" href="./weather.js">
+<link rel="modulepreload" href="./usage.js">
+<link rel="modulepreload" href="./colors.js">
+<link rel="modulepreload" href="./notices.js">
+<link rel="modulepreload" href="./timetable-dates.js?v=3">
+<link rel="modulepreload" href="./workbook.js?v=15">
 <title>2年3組｜時間割と連絡</title>
 <script>
 // Restore before the stylesheet can paint the default palette.
@@ -37,6 +49,17 @@ window.testAppearance=(()=>{
 <link rel="stylesheet" href="../assets/styles/daybook.css">
 </head>
 <body data-sheet-id="1H4x9oAtptNot0MAiy-uahZb0Cp6czbAjat3g28bqP98" data-sheet-url="https://docs.google.com/spreadsheets/d/1H4x9oAtptNot0MAiy-uahZb0Cp6czbAjat3g28bqP98/edit" data-snapshot="../data/2-3.json" data-tab="schedule">
+<script>
+// Start both requests while the module graph loads. Consume each only once.
+{
+ const {sheetId,snapshot}=document.body.dataset;
+ const early=(url,ms)=>fetch(url,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(ms)}).catch(()=>null);
+ window.timetableStart={
+  saved:early(snapshot,5000),
+  live:navigator.onLine?early('https://docs.google.com/spreadsheets/d/'+sheetId+'/export?format=xlsx&_='+Date.now(),12000):null
+ };
+}
+</script>
 <header><div class="bar">
 <a href="https://kentarourus.github.io/toriw_zikanwari_bot/" class="home"><i data-icon="grid"></i>クラス一覧</a>
 <span id="sync" role="status"></span>

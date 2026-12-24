@@ -17,6 +17,7 @@ const cell=(rows,r,c)=>String(rows[r]?.[c]??'').trim();
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
 
 const book=typeof document==='undefined'?null:setup(()=>{if(data)render()},mark);
+let noticeVersion;
 function render(){
 const chosen=book.show(data);if(!chosen)return;
 const count=chosen.lessons.filter(l=>l.subject).length;$('count').textContent=count?`${count}コマ`:'';$('lessons').replaceChildren();
@@ -31,6 +32,9 @@ const plan=$('plan');
 const stamp=cell(notices,0,1).match(/(\d{4})年(\d+)月(\d+)日/);
 plan.hidden=!stamp || stamp[1]+'-'+stamp[2].padStart(2,'0')+'-'+stamp[3].padStart(2,'0')!==chosen.key || !cell(notices,3,2);
 plan.querySelector('span').textContent=cell(notices,3,2);
+const version=JSON.stringify([notices,data.links?.['連絡']]);
+if(version===noticeVersion)return;
+noticeVersion=version;
 renderNotices(notices);
 renderRelatedLinks();}
 function renderRelatedLinks(){const rows=data.sheets['連絡']??[],links=data.links?.['連絡']??{};const entries=[
@@ -88,9 +92,9 @@ function validSnapshot(candidate) {
    parseDays(candidate?.sheets?.['時間割'] ?? [],{referenceDate:candidate.capturedAt}).length > 0;
 }
 
-async function fetchSavedSnapshot() {
+async function fetchSavedSnapshot(early) {
  try {
-  const response=await fetch(SNAPSHOT,{cache:'no-store',signal:AbortSignal.timeout(5000)});
+  const response=await (early??fetch(SNAPSHOT,{cache:'no-store',signal:AbortSignal.timeout(5000)}));
   if(response.ok)return await response.json();
  }catch{}
  return null;
@@ -109,15 +113,22 @@ async function refresh() {
  lastAttempt=Date.now();
  const sync=$('sync');
  // Start the server snapshot and live request together on first load.
- const backup=data?null:fetchSavedSnapshot();
+ const early=window.timetableStart;
+ delete window.timetableStart;
+ const backup=data?null:fetchSavedSnapshot(early?.saved);
  let awaitingLive=true;
- if(backup)backup.then(snapshot=>{
-  if(!awaitingLive||data||!validSnapshot(snapshot))return;
+ function preview(snapshot,maxAge){
+  if(!awaitingLive||!validSnapshot(snapshot))return;
+  if(data&&Date.parse(data.capturedAt)>=Date.parse(snapshot.capturedAt))return;
   const age=Date.now()-Date.parse(snapshot.capturedAt);
-  if(age<0||age>3600000)return;
+  if(age<0||age>maxAge||Math.floor((Date.now()+32400000)/86400000)!==Math.floor((Date.parse(snapshot.capturedAt)+32400000)/86400000))return;
   data=snapshot;render();
   sync.textContent=timestamp.format(new Date(snapshot.capturedAt)).split(' ').at(-1)+' 保存分 · 確認中';
- });
+ }
+ if(backup){
+  backup.then(snapshot=>preview(snapshot,3600000));
+  try{preview(JSON.parse(localStorage.getItem(cacheKey)),300000)}catch{}
+ }
  $('refresh').disabled=true;
  sync.classList.remove('error','ready');
  sync.removeAttribute('title');
@@ -126,11 +137,11 @@ async function refresh() {
   if(navigator.onLine===false)throw new Error('offline');
   const [module,response]=await Promise.all([
    import('../../assets/js/workbook.js?v=15'),
-   fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=xlsx&_=${lastAttempt}`,{
+   early?.live??fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=xlsx&_=${lastAttempt}`,{
     signal:AbortSignal.timeout(12000),credentials:'omit',cache:'no-store'
    })
   ]);
-  if(!response.ok)throw new Error('sheet unavailable');
+  if(!response?.ok)throw new Error('sheet unavailable');
   const next=module.readWorkbook(await response.arrayBuffer());
   if(!validSnapshot(next))throw new Error('invalid timetable');
   awaitingLive=false;

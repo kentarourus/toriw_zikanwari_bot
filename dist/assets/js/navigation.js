@@ -18,7 +18,10 @@ export function navigation(switched){
  }
  function release(){pinned=false}
  for(const e of ['wheel','touchmove','keydown','pointerdown'])window.addEventListener(e,release,{passive:true});
- window.addEventListener('scroll',track,{passive:true});
+ let frame=0;
+ window.addEventListener('scroll',()=>{
+  if(!frame&&!pinned&&mobile.matches)frame=requestAnimationFrame(()=>{frame=0;track()});
+ },{passive:true});
  window.addEventListener('resize',()=>{release();track()});
  window.addEventListener('pageshow',track);
  return function switchTab(id,swipe=false){

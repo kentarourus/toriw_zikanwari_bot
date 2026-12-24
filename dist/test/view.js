@@ -404,6 +404,7 @@ function setType(choice){
   link.rel='stylesheet';
   link.id='font-'+choice;
   link.href='https://fonts.googleapis.com/css2?family='+font.replaceAll(' ','+')+':wght@'+(choice==='D'?'400;600':'400;700')+'&display=swap';
+  link.fetchPriority='low';
   document.head.append(link);
  }
  document.documentElement.style.setProperty('--font',font?'"'+font+'",sans-serif':'system-ui,sans-serif');
@@ -412,5 +413,7 @@ function setType(choice){
 let initialType='C';
 try{initialType=localStorage.getItem('toriw-test-type')||'C'}catch{}
 setType(initialType);
-startForecast(draw);
+const forecast=()=>startForecast(draw);
+if('requestIdleCallback' in window)requestIdleCallback(forecast,{timeout:900});
+else setTimeout(forecast,100);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');

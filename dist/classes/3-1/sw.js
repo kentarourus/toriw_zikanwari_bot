@@ -1,4 +1,4 @@
-const cacheName='school-daybook-31-v2';
+const cacheName='school-daybook-31-v3';
 const files=['./','./index.html','./manifest.webmanifest','./app.js','./style.css','./view.js','./weather.js',
  '../../assets/js/navigation.js','../../assets/js/usage.js','../../assets/js/daybook.js','../../assets/js/schedule-ui.js','../../assets/js/timetable-dates.js?v=3',
  '../../assets/js/colors.js','../../assets/js/notices.js','../../assets/js/workbook.js?v=15',
@@ -16,7 +16,19 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
  }
  await self.clients.claim();
 })()));
+// Serve installed code immediately. Always keep HTML and timetable data network-first.
+const staticFiles=new Set(files.map(p=>new URL(p,self.registration.scope)).filter(u=>/\.(js|css)$/.test(u.pathname)).map(u=>u.href));
 self.addEventListener('fetch',event=>{
+ if(event.request.method==='GET'&&staticFiles.has(event.request.url)){
+  const cache=caches.open(cacheName);
+  const hit=cache.then(c=>c.match(event.request));
+  const update=fetch(event.request,{cache:'no-cache'});
+  event.waitUntil(Promise.all([cache,update]).then(([c,r])=>{
+   if(r.ok)return c.put(event.request,r.clone());
+  }).catch(()=>{}));
+  event.respondWith(hit.then(r=>r||update));
+  return;
+ }
  const req=event.request;
  if(req.method!=='GET')return;
  const url=new URL(req.url);
