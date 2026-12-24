@@ -41,12 +41,12 @@ window.testAppearance=(()=>{
  return {key,save,restore};
 })();
 </script>
-<link rel="stylesheet" href="../../assets/styles/install.css">
-<link rel="stylesheet" href="style.css">
+<link rel="preload" as="style" href="../../assets/styles/install.css">
+<link rel="preload" as="style" href="style.css">
 <script type="module" src="app.js"></script>
 <script type="module" src="view.js"></script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="../../assets/icons/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="../../assets/icons/icon-180.png"><script src="../../assets/js/pwa.js?v=21" type="module"></script><script src="../../assets/js/analytics.js" type="module"></script>
-<link rel="stylesheet" href="../../assets/styles/daybook.css">
+<link rel="preload" as="style" href="../../assets/styles/daybook.css">
 </head>
 <body data-sheet-id="1CYUGY1rgouxBW6_D-h6Fm4uanBwCXyeb102T8nU1qJ0" data-sheet-url="https://docs.google.com/spreadsheets/d/1CYUGY1rgouxBW6_D-h6Fm4uanBwCXyeb102T8nU1qJ0/edit" data-snapshot="../../data/3-1.json" data-tab="schedule">
 <script>
@@ -60,6 +60,9 @@ window.testAppearance=(()=>{
  };
 }
 </script>
+<link rel="stylesheet" href="../../assets/styles/install.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../../assets/styles/daybook.css">
 <header><div class="bar">
 <a href="../../" class="home"><i data-icon="grid"></i>クラス一覧</a>
 <span id="sync" role="status"></span>

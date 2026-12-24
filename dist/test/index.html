@@ -43,10 +43,10 @@ window.testAppearance=(()=>{
  return {key,save,restore};
 })();
 </script>
-<link rel="stylesheet" href="style.css">
+<link rel="preload" as="style" href="style.css">
 <script type="module" src="app.js"></script>
 <script type="module" src="view.js"></script>
-<link rel="stylesheet" href="../assets/styles/daybook.css">
+<link rel="preload" as="style" href="../assets/styles/daybook.css">
 </head>
 <body data-sheet-id="1H4x9oAtptNot0MAiy-uahZb0Cp6czbAjat3g28bqP98" data-sheet-url="https://docs.google.com/spreadsheets/d/1H4x9oAtptNot0MAiy-uahZb0Cp6czbAjat3g28bqP98/edit" data-snapshot="../data/2-3.json" data-tab="schedule">
 <script>
@@ -60,6 +60,8 @@ window.testAppearance=(()=>{
  };
 }
 </script>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../assets/styles/daybook.css">
 <header><div class="bar">
 <a href="https://kentarourus.github.io/toriw_zikanwari_bot/" class="home"><i data-icon="grid"></i>クラス一覧</a>
 <span id="sync" role="status"></span>
