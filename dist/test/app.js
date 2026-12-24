@@ -18,7 +18,14 @@ function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefine
 const book=typeof document==='undefined'?null:setup(()=>{if(data)render()},mark);
 let noticeVersion;
 function render(){
+// The day strip replaces its buttons on selection and background refresh.
+const days=$('days');
+const focusedDay=days.contains(document.activeElement)?document.activeElement.getAttribute('aria-label'):null;
 const chosen=book.show(data);if(!chosen)return;
+if(focusedDay){
+ const sameDay=[...days.children].find(button=>button.getAttribute('aria-label')===focusedDay);
+ (sameDay??days.querySelector('[aria-pressed=true]'))?.focus({preventScroll:true});
+}
 const count=chosen.lessons.filter(l=>l.subject).length;$('count').textContent=count?`${count}コマ`:'';$('lessons').replaceChildren();
 if(!count)$('lessons').append(el('li',/[土日]/.test(chosen.weekday)?'この日の授業はありません。':'この日の授業はシートに登録されていません。','empty'));
 else{const last=chosen.lessons.findLastIndex(l=>l.subject);const legend=chosen.legend;for(const l of chosen.lessons.slice(0,last+1)){const item=el('li',undefined,l.subject?'':'blank');const style=l.style;const [name,...notes]=l.subject.split(/\r?\n/);
