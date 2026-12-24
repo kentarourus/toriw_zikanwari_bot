@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process';
 import {collect,merge} from '../dist/assets/js/daybook.js';
 import {tokyoDateKey} from '../dist/assets/js/timetable-dates.js';
 const today=tokyoDateKey();
-for(const id of ['2-3','3-1']){
+for(const id of fs.readdirSync('dist/classes').filter(id=>/^\d-\d$/.test(id))){
  const file='dist/data/'+id+'.json';
  const out='dist/data/history-'+id+'.json';
  let days=fs.existsSync(out)?JSON.parse(fs.readFileSync(out)): [];

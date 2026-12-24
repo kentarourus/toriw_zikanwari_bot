@@ -1,0 +1,426 @@
+import {navigation} from '../../assets/js/navigation.js';
+import {switched} from '../../assets/js/usage.js';
+
+const icons={
+ palette:'M12 3a9 9 0 1 0 0 18c3 0 1-3 1-4.5s1-2.5 3-2.5h2a3 3 0 0 0 3-3c0-4-4-8-9-8Z M7 12h.5M10 8h.5M15 8h.5',
+ grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+ refresh:'M20 11a8 8 0 1 0-2 6 M20 4v7h-7',
+ moon:'M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z',
+ sun:'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
+ calendar:'M3 5h18v16H3z M7 3v4m10-4v4M3 10h18M8 14h2m4 0h2m-8 3h2',
+ right:'M9 6l6 6-6 6',
+ bell:'M4 17h16l-2-3V9a6 6 0 0 0-12 0v5z M10 20q2 3 4 0',
+ link:'M9 15l6-6M7 11l-2 2a4.25 4.25 0 0 0 6 6l2-2M11 7l2-2a4.25 4.25 0 0 1 6 6l-2 2'
+};
+function icon(node,name){
+ node.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[name]+'"/></svg>';
+}
+for(const node of document.querySelectorAll('[data-icon]'))icon(node,node.dataset.icon);
+const buttons=[...document.querySelectorAll('.dock button')];
+const switchTab=navigation(switched);
+for(const button of buttons)button.onclick=e=>{if(skipClick&&e.detail)return;switchTab(button.dataset.target)};
+const dock=document.querySelector('.dock');
+let startX=null,skipClick=false;
+dock.onpointerdown=event=>{
+ if(event.isPrimary){skipClick=false;startX=event.clientX}
+};
+dock.onpointercancel=()=>{startX=null;};
+dock.onpointerup=event=>{
+ if(startX===null||!event.isPrimary)return;
+ const dx=event.clientX-startX;
+ startX=null;
+ if(Math.abs(dx)<24)return;
+ skipClick=true;
+ const bounds=dock.getBoundingClientRect();
+ const index=Math.floor((event.clientX-bounds.left)*buttons.length/bounds.width);
+ switchTab(buttons[Math.max(0,Math.min(index,buttons.length-1))].dataset.target,true);
+};
+document.querySelector('#plan').onclick=()=>switchTab('news');
+const theme=document.querySelector('#theme');
+const canvas=document.querySelector('canvas');
+import {conditions,startForecast} from './weather.js';
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+const sample=document.querySelector('#sample');
+let timer;
+let visible=true;
+function rainLayer(width,storm,night){
+ let seed=714;
+ const random=()=>((seed=seed*16807%2147483647)/2147483647);
+ const drops=Array.from({length:Math.ceil(width*(storm ? .72 : .43))},()=>{
+  const depth=random()**1.6;
+  const speed=(110+160*depth+35*random())*(storm?1.25:1);
+  const ground=depth>.35?92+23*depth:55+random()*36;
+  const period=ground/speed+.12+random()*.46;
+  return {depth,speed,ground,period,offset:random()*period,x:random(),step:.2+random()*.6};
+ });
+ return (ctx,t)=>{
+  ctx.save();
+  ctx.lineCap='round';
+  ctx.strokeStyle=night?'#e3f2ff':'#f2fbff';
+  const wind=(storm ? .29 : .105)+.035*Math.sin(t*1.4)+.014*Math.sin(t*3);
+  for(const {depth,speed,ground,period,offset,x,step} of drops){
+   const cycle=Math.floor((t+offset)/period);
+   const age=t+offset-cycle*period;
+   const impact=age-ground/speed;
+   const end=240-((x+cycle*step)%1)*(width+30);
+   const alpha=(.24+.44*depth)*(night ? .85 : 1);
+   if(impact<0){
+    const y=age*speed,px=end+(ground-y)*wind;
+    const len=speed*(.017+.016*depth);
+    ctx.lineWidth=.48+.45*depth;
+    ctx.globalAlpha=alpha;
+    ctx.beginPath();ctx.moveTo(px,y);ctx.lineTo(px+len*wind,y-len);ctx.stroke();
+   }else if(impact<.32&&depth>.35&&!(end>99&&end<188&&ground<108)){
+    const progress=impact/.32;
+    const radius=(.5+4*progress)*depth;
+    ctx.globalAlpha=alpha*(1-progress);
+    ctx.lineWidth=.65;
+    ctx.beginPath();ctx.ellipse(end,ground,radius,radius*.32,0,0,Math.PI*2);ctx.stroke();
+   }
+  }
+  ctx.restore();
+ };
+}
+function draw(){
+ cancelAnimationFrame(timer);
+ if(document.hidden)return;
+ const preview=document.querySelector('#weather').open;
+ if(!visible&&!preview)return;
+ if(!canvas.clientWidth||!canvas.clientHeight)return;
+ const scene=conditions();
+ sample.setAttribute('title',scene.phase==='night'&&scene.sky==='sun'?constellations[scene.season].name:'');
+ const caption=document.getElementById('star-name');
+ if(caption)caption.textContent=sample.title?'季節の星座　'+sample.title:'';
+ const base=document.createElement('canvas');
+ paint(base,scene,preview);
+ const output=preview?sample:canvas;
+ const ctx=output.getContext('2d');
+ if(output.width!==base.width||output.height!==base.height){
+  output.width=base.width;output.height=base.height;
+ }
+ const {sky,phase}=scene;
+ const snow=sky==='snow',rain=sky==='rain'||sky==='storm',cloud=sky==='cloud';
+ const rainfall=rain&&rainLayer(base.width*116/base.height,sky==='storm',phase==='night');
+ let last=-Infinity;
+ function frame(now=performance.now()){
+  if(document.body.dataset.animation!=='off'&&!motion.matches&&(snow||rain||cloud))timer=requestAnimationFrame(frame);
+  if(now-last<(rain?30:60))return;
+  last=now;
+  const t=motion.matches?0:performance.now()/1000;
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0,0,base.width,base.height);ctx.drawImage(base,0,0);
+  const u=base.height/116;
+  ctx.setTransform(u,0,0,u,base.width-240*u,0);
+  if(rain)rainfall(ctx,t);
+  if(snow){
+   for(let i=0;i<65;i++){
+    const y=(i*43+t*(10+i%9))%127-6;
+    const x=240-((i*.618034)%1)*(base.width/u)+Math.sin(i+t)*3;
+    ctx.fillStyle='#fffffff0';
+    ctx.beginPath();
+    ctx.ellipse(x,y,1+i%3*.26,1.3,.16,0,Math.PI*2);ctx.fill();
+   }
+  }
+  if(cloud){
+   ctx.fillStyle=phase==='night'?'#758398bd':'#ffffffdb';
+   for(let i=0;i<3;i++){
+    const x=245-(i*115+t*3)%320;
+    for(const [dx,y,r] of [[-11,12,12],[0,9,10],[10,12,9]]){
+     ctx.beginPath();ctx.ellipse(x+dx,y+6*(i%2),r,dx?3:6,0,0,Math.PI*2);ctx.fill();
+    }
+   }
+  }
+ }
+ frame();
+}
+document.addEventListener('scenerychange',draw);
+motion.addEventListener('change',draw);
+new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;draw()}).observe(canvas);
+document.addEventListener('visibilitychange',draw);
+// Approximate geocentric Moon–Sun elongation, days from J2000.
+function moonAngle(ms){
+ const d=ms/86400000-10957.5;
+ const rad=Math.PI/180;
+ const D=(297.8502+12.19074912*d)*rad;
+ const M=(357.5291+.98560028*d)*rad;
+ const L=(134.9634+13.06499295*d)*rad;
+ const F=(93.2721+13.22935024*d)*rad;
+ return D+rad*(6.289*Math.sin(L)+1.274*Math.sin(2*D-L)+.658*Math.sin(2*D)
+  +.214*Math.sin(2*L)-2.101*Math.sin(M)-.114*Math.sin(2*F)
+  +.059*Math.sin(2*D-2*L)+.057*Math.sin(2*D-M-L));
+}
+function moon(ctx,x,y,r,angle){
+ const k=Math.cos(angle);
+ ctx.save();
+ ctx.translate(x,y);
+ ctx.scale(Math.sin(angle)<0?-r:r,r);
+ ctx.fillStyle='#fff6cc';
+ ctx.beginPath();
+ ctx.arc(0,0,1,-Math.PI/2,Math.PI/2);
+ // Project the terminator onto the disk without painting over the sky.
+ for(let i=48;i>=0;i--){
+  const a=Math.PI*(i/48-.5);
+  ctx.lineTo(k*Math.cos(a),Math.sin(a));
+ }
+ ctx.closePath();ctx.fill();
+ ctx.restore();
+}
+// Compact seasonal figures, not a time-dependent sky map.
+// Coordinates in the header artwork, with relative brightness and optional tint.
+const constellations={
+ spring:{name:'しし座',points:[[0,12,1],[11,7,.7],[13,12,.65],[26,14,1.15],[25,10,.65],[23,7,.9],[24,3,.8],[28,1,.6],[31,3,.65]]},
+ summer:{name:'はくちょう座',points:[[2,15,.85,'#ffe2aa'],[11,10,.65],[17,7,1],[25,2,1.18],[12,2,.8],[21,11,.85],[24,15,.6]]},
+ autumn:{name:'カシオペヤ座',points:[[0,4,.9],[7,13,.95,'#ffddb2'],[14,6,1.1],[20,10,.88],[26,1,.78]]},
+ winter:{name:'オリオン座',points:[[6,3,1.15,'#ffbd8e'],[12,1,.6],[16,4,.93],[9,8,.82],[11,7.5,.85],[13,6.8,.83],[10,10.5,.55],[8,15,.83],[17,14,1.22,'#c2e5ff']]}
+};
+function drawStars(ctx,left,season){
+ const {points}=constellations[season];
+ const x0=season==='winter'?99:94;
+ let seed=42931;
+ const random=()=>((seed=seed*16807%2147483647)/2147483647);
+ ctx.save();
+ for(let i=0;i<(240-left)*.24;i++){
+  const x=240-random()*(240-left),y=1+random()*47;
+  if(Math.hypot(x-208,y-22)<14||points.some(([a,b])=>Math.hypot(x-x0-a,y-3-b)<3))continue;
+  ctx.globalAlpha=.25+random()*.51;
+  ctx.fillStyle=random()<.25?'#ffe7c0':'#d7edff';
+  ctx.beginPath();ctx.arc(x,y,.28+random()*.42,0,Math.PI*2);ctx.fill();
+ }
+ ctx.globalAlpha=1;
+ for(const [x,y,r,color='#fff6dc'] of points){
+  ctx.fillStyle=color;
+  ctx.shadowColor=color;ctx.shadowBlur=r*3;
+  ctx.beginPath();ctx.arc(x0+x,3+y,r,0,Math.PI*2);ctx.fill();
+ }
+ ctx.restore();
+}
+function paint(target,{phase,sky,season},preview){
+ const night=phase==='night',snow=sky==='snow',wet=sky==='storm'||sky==='rain';
+ const dark=night||sky==='storm';
+ const width=preview?Math.max(225,Math.round(sample.clientWidth*116/sample.clientHeight)):canvas.clientWidth,height=preview?116:canvas.clientHeight;
+ if(!height||!width)return;
+ target.width=width*2;
+ target.height=height*2;
+ const c=target.getContext('2d');
+ c.scale(2,2);
+ let seed=312;
+ const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+ // Text colors brighten in dark mode. Landscape shadows must stay dark.
+ const dim=document.documentElement.classList.contains('dark');
+ const accent=({wine:'#8d2545',navy:'#305b97'})[document.documentElement.dataset.color]||'#006b60';
+ const ink=night?'#071228':accent;
+ const paper=night?'#697e99':'#f1f4ee';
+ const mix=amount=>'color-mix(in srgb, '+ink+' '+amount+'%, '+paper+')';
+ const foliage={spring:'#de96ac',summer:'#428654',autumn:'#c86832',winter:'#738999'}[season];
+ const grove=n=>night?mix(n):'color-mix(in srgb, '+mix(n)+' 68%, '+foliage+' 32%)';
+ // Courtyard view, looking past the wooden screen toward Kyusho.
+ const unit=Math.min(width/225,height/116);
+ c.translate(width-unit*240,height-unit*116);
+ c.scale(unit,unit);
+ const rect=(x,y,w,h,t)=>{c.fillStyle=t;c.fillRect(x,y,w,h)};
+ function shape(t,...points){
+  c.fillStyle=t;c.beginPath();
+  for(let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1]);
+  c.closePath();c.fill();
+ }
+ function oval(x,y,w,h,t){
+  c.fillStyle=t;c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fill();
+ }
+ const skyColors={
+  dawn:['#9ebede','#ffd4bd','#ffecd6'],day:['#91cce9','#d3eff6','#fff6d4'],
+  dusk:['#8978ae','#f99878','#ffdf97'],night:['#0c1731','#273e61','#587499']
+ };
+ const gradient=c.createLinearGradient(0,0,0,76);
+ skyColors[phase].forEach((v,i)=>gradient.addColorStop(i/2,v));
+ const left=240-width/unit;
+ rect(left,116-height/unit,240-left,height/unit,gradient);
+ if(night&&sky==='sun'){
+  drawStars(c,left,season);
+ }
+ if(sky==='sun'||sky==='cloud'){
+  const cy=night?22:phase==='day'?24:40;
+  if(night){
+   oval(208,cy,10,10,gradient);
+   moon(c,208,cy,10,moonAngle(Date.now()));
+  }else{
+   oval(208,cy,17,17,'#fff2b535');
+   oval(208,cy,12,12,'#ffdb87');
+  }
+ }
+ if(sky!=='sun')rect(left,116-height/unit,240-left,height/unit,sky==='storm'?'#283448cf':night?'#53607b66':'#a9b8c5a1');
+ if(sky==='storm')shape('#ffe7ac',207,8,194,25,202,24,195,37,212,18,204,20);
+ const ridge=[[0,66],[45,51],[75,34],[92,26],[111,23],[125,17],[143,16],[155,14],[168,16],[185,27],[196,36],[223,52],[240,58]];
+ for(let layer=0;layer<3;layer++){
+  let noise=0;
+  for(let x=Math.floor(left);x<240;x++){
+   let i=1;
+   while(ridge[i][0]<x)i++;
+   const [a,b]=ridge[i-1],[d,e]=ridge[i];
+   noise=noise*.88+rand()*1.7-.85;
+   const y=noise+[51+7*Math.sin(x*.045),b+(x-a)/(d-a)*(e-b),49+6*Math.sin(x*.059)+4*Math.cos(x*.093)][layer];
+   const shade=[17,48,76][layer];
+   rect(x,y,2,92-y,grove(shade));
+   if(rand()<.6)oval(x,y,rand()*2,rand()*2,grove(shade));
+   if(layer===1)for(let n=0;n<3;n++){
+    const v=y+rand()*24;
+    oval(x,v,rand()*2,rand()*1.4,grove(44+rand()*13+6*Math.sin(x*.2+v*.1)));
+   }
+  }
+ }
+ if(sky==='fog'||wet||snow)rect(left,0,240-left,92,sky==='fog'?'#dae4ef99':'#61799a33');
+ if(season==='spring'||season==='autumn'){
+  for(let i=0;i<95;i++){
+   const x=54+rand()*132;
+   oval(x,42+5*Math.sin(x*.09)+rand()*9,2+rand()*2,2,rand()>.5?foliage:season==='spring'?'#f6c8d4':'#e8a348');
+  }
+ }
+ function terrace(x,y,w,h){
+  c.save();
+  shape(mix(80),x,y,x+w,y,x+w+3,y+h,x-5,y+h);
+  c.clip();
+  for(let j=y;j<y+h;j+=3){
+   for(let k=x-6;k<x+w+3;){
+    const size=3+rand()*5;
+    rect(k,j,size-.55,2.55,mix(32+rand()*22));k+=size;
+   }
+  }
+  c.restore();
+ }
+ terrace(72,48,44,12);terrace(117,45,45,14);terrace(94,56,44,9);
+ const white=dark?'#aab6bd':'#fff7e3',trim=dark?'#637584':'#cfc7b5';
+ const pane=dark?'#202c40':'#374553',wood=dark?'#daa675':'#985635';
+ rect(left,87,240-left,29,snow?'#dbe5ed':wet?'#758996':mix(12));
+ // Stairwell and covered approach.
+ rect(163,47,30,21,white);rect(162,46,33,2,pane);
+ rect(164,48,28,1,trim);rect(165,50,10,14,pane);
+ rect(169,50,1,14,white);rect(165,55,10,1,white);rect(165,59,26,1,trim);
+ rect(52,64,80,25,white);
+ shape(pane,43,65,81,57,109,57,135,65);
+ rect(50,65,81,2,trim);rect(54,68,75,5,pane);
+ for(let x=55;x<129;x+=5)rect(x,68,1,5,white);
+ rect(53,76,77,13,pane);
+ for(let x=57;x<127;x+=10)rect(x,75,2,15,white);
+ rect(73,73,41,3,white);
+ // Recessed entrance, diamond window, wooden louvers.
+ rect(113,63,96,27,white);rect(111,62,100,2,pane);
+ rect(114,65,94,8,pane);
+ for(let x=115;x<208;x+=2.5)rect(x,65,1.35,8,wood);
+ rect(116,71,91,1,trim);rect(114,78,95,12,trim);
+ rect(116,79,91,11,dark?'#324251':'#7b7169');
+ for(const x of [115,145,175,206])rect(x,78,2,12,white);
+ rect(181,80,10,10,pane);rect(186,81,.8,9,trim);
+ shape(white,135,79,140,84,135,89,130,84);
+ shape(pane,135,80,139,84,135,88,131,84);
+ // Right wing receding toward the courtyard.
+ shape(white,208,62,240,49,240,101,208,90);
+ shape(pane,208,61,240,47,240,50,208,63);
+ shape(pane,208,66,240,56,240,66,208,72);
+ shape(pane,208,78,240,76,240,100,208,90);
+ for(const x of [211,218,227,238]){
+  rect(x,66-(x-208)*.31,1.5,8+(x-208)*.12,white);
+  rect(x,77-(x-208)*.05,2,14+(x-208)*.36,trim);
+ }
+ shape(mix(22),206,90,240,100,240,109,190,91);
+ // Oval planting bed and the pruned pine.
+ oval(144,100,42,8,pane);oval(144,98,42,7,white);
+ oval(156,98,22,5,dark?'#456f69':'#879e65');
+ oval(141,99,4,2,trim);oval(146,98,3,2,pane);
+ shape(pane,154,99,159,89,155,78,161,67,158,78,162,88,157,99);
+ for(const [x,y,w] of [[147,94,8],[166,91,8],[151,85,9],[165,80,10],[154,75,8],[161,69,9]]){
+  oval(x,y,w,w*.39,'#204742');
+  for(let i=0;i<18;i++){
+   const dx=rand()*2-1;
+   const dy=rand()*2+2*(1-dx*dx);
+   oval(x+dx*w*.85,y-dy,2.6,1.7,dy>3&&dx<.55?'#91ab68':'#41754f');
+  }
+ }
+ if(sky==='sun'&&!night)for(const [x,y] of [[64,23],[75,16],[85,21]]){
+  shape('#415066',x-5,y-2,x,y,x+5,y-2,x,y+2);
+ }
+ if(wet){
+  for(let x=71;x<240;x+=12)oval(x,103+3*Math.sin(x),9,1,'#c3e3f877');
+ }
+ if(snow){
+  for(const [x,y,w] of [[112,61,98],[162,45,33],[80,56,29],[117,44,45]])rect(x,y,w,2.5,'#f6fbff');
+  for(const [x,y] of [[147,94],[166,91],[151,85],[165,80],[154,75],[161,69]])oval(x-1,y-4,6,1.7,'#f6fbff');
+ }
+ if(sky==='fog')rect(left,0,240-left,116,'#cedee954');
+ if(phase==='dusk'||phase==='dawn')rect(left,0,240-left,116,'#ff905d21');
+ if(dim&&!night)rect(left,0,240-left,116,'#0e1a3652');
+ if(night||phase==='dusk'){
+  if(night)rect(left,0,240-left,116,'#08173748');
+  for(const x of [65,70,85,95,100])rect(x,68,4,5,'#ffda8a');
+  for(const x of [166,171,182,187])rect(x,x<180?51:81,3,x<180?4:8,'#ffe5ab');
+ }
+}
+
+const palette=document.querySelector('#colors');
+function applyColor(name){
+ document.documentElement.dataset.color=name;
+ for(const button of palette.querySelectorAll('[data-color]')){
+  button.setAttribute('aria-pressed',String(button.dataset.color===name));
+ }
+ draw();
+}
+palette.addEventListener('click',event=>{
+ const button=event.target.closest('button');
+ if(!button)return;
+ if(button.dataset.font){
+  setType(button.dataset.font);
+  try{localStorage.setItem('toriw-test-type',button.dataset.font)}catch{}
+  palette.hidePopover();
+  return;
+ }
+ applyColor(button.dataset.color);
+ window.testAppearance.save();
+ palette.hidePopover();
+});
+function applyTheme(dark){
+ document.documentElement.classList.toggle('dark',dark);
+ icon(theme.querySelector('i'),dark?'sun':'moon');
+ theme.setAttribute('aria-label',dark?'ライトモード':'ダークモード');
+ draw();
+}
+function syncAppearance(){
+ window.testAppearance.restore();
+ applyColor(document.documentElement.dataset.color||'green');
+ applyTheme(document.documentElement.classList.contains('dark'));
+}
+syncAppearance();
+window.addEventListener('storage',e=>{
+ if(e.key===window.testAppearance.key||e.key===null)syncAppearance();
+});
+window.addEventListener('pageshow',e=>{if(e.persisted)syncAppearance()});
+theme.onclick=()=>{
+ const dark=!document.documentElement.classList.contains('dark');
+ applyTheme(dark);
+ window.testAppearance.save();
+};
+new ResizeObserver(draw).observe(canvas);
+const types={A:'Zen Old Mincho',B:'Shippori Mincho',C:'Zen Kaku Gothic New',D:'Klee One',E:'Kaisei Tokumin'};
+function setType(choice){
+ const font=types[choice];
+ if(font&&!document.getElementById('font-'+choice)){
+  const link=document.createElement('link');
+  link.rel='stylesheet';
+  link.id='font-'+choice;
+  link.href='https://fonts.googleapis.com/css2?family='+font.replaceAll(' ','+')+':wght@'+(choice==='D'?'400;600':'400;700')+'&display=swap';
+  link.fetchPriority='low';
+  document.head.append(link);
+ }
+ document.documentElement.style.setProperty('--font',font?'"'+font+'",sans-serif':'system-ui,sans-serif');
+ for(const b of palette.querySelectorAll('[data-font]'))b.setAttribute('aria-pressed',String(b.dataset.font===choice));
+}
+let initialType='C';
+try{initialType=localStorage.getItem('toriw-test-type')||'C'}catch{}
+setType(initialType);
+const forecast=()=>startForecast(draw);
+if('requestIdleCallback' in window)requestIdleCallback(forecast,{timeout:900});
+else setTimeout(forecast,100);
+function openSection(){
+ const target={'#timetable':'schedule','#announcements':'news','#related-links':'related-links'}[location.hash];
+ if(target)switchTab(target);
+}
+window.addEventListener('hashchange',openSection);
+openSection();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');

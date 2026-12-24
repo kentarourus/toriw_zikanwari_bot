@@ -1,14 +1,145 @@
 <!doctype html>
 <html lang="ja">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#152b49"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="2-5 時間割"><meta name="description" content="2-5の時間割と学校・学年・クラスの連絡事項。"><title>2-5 時間割</title><link rel="stylesheet" href="../../assets/styles/style.css"><link rel="stylesheet" href="../../assets/styles/colors.css"><link rel="stylesheet" href="../../assets/styles/ui.css?v=26"><script src="../../assets/js/app.js?v=19" type="module"></script><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="../../assets/icons/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="../../assets/icons/icon-180.png"><script src="../../assets/js/pwa.js?v=23" type="module"></script><link rel="stylesheet" href="../../assets/styles/install.css?v=3"><script src="../../assets/js/analytics.js" type="module"></script></head>
-<body data-sheet-id="1xLCW5r6-bLWVILwdIuCnky7zVA4Ftj6AhOuY4_zQCBw" data-sheet-url="https://docs.google.com/spreadsheets/d/1xLCW5r6-bLWVILwdIuCnky7zVA4Ftj6AhOuY4_zQCBw/edit" data-snapshot="../../data/2-5.json">
-<header><a class="brand" href="../../"><span class="classmark">2–5</span><span>クラスの時間割</span></a><nav class="header-actions" aria-label="クラスとデータ"><a href="../../">クラス一覧</a><a id="source" class="source" href="#" target="_blank" rel="noopener">元のシート ↗</a></nav></header>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#152b49"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="2-5 時間割"><meta name="description" content="2-5の時間割と学校・学年・クラスの連絡事項。">
+<link rel="modulepreload" href="../../assets/js/schedule-ui.js">
+<link rel="modulepreload" href="../../assets/js/daybook.js">
+<link rel="modulepreload" href="../../assets/js/timetable-dates.js?v=3">
+<link rel="modulepreload" href="../../assets/js/colors.js">
+<link rel="modulepreload" href="../../assets/js/navigation.js">
+<link rel="modulepreload" href="../../assets/js/usage.js">
+<link rel="modulepreload" href="../../assets/classroom/weather.js">
+<link rel="modulepreload" href="../../assets/js/notices.js">
+<link rel="modulepreload" href="../../assets/js/workbook.js?v=15">
+<title>2年5組｜時間割と連絡</title>
+<script>
+// Restore before the stylesheet can paint the default palette.
+window.testAppearance=(()=>{
+ const key='toriw-test-appearance-v1';
+ const root=document.documentElement;
+ function restore(){
+  try{
+   const saved=localStorage.getItem(key);
+   const {color,mode}=saved?JSON.parse(saved):{
+    color:localStorage.getItem('palette'),mode:localStorage.getItem('theme')
+   };
+   root.dataset.color=['wine','navy','green'].includes(color)?color:'green';
+   root.classList.toggle('dark',mode==='dark');
+   if(!saved&&(color||mode))save();
+  }catch{}
+ }
+ function save(){
+  try{
+   localStorage.setItem(key,JSON.stringify({
+    color:root.dataset.color,mode:root.classList.contains('dark')?'dark':'light'
+   }));
+  }catch{}
+ }
+ restore();
+ return {key,save,restore};
+})();
+</script>
+<link rel="preload" as="style" href="../../assets/styles/install.css">
+<link rel="preload" as="style" href="../../assets/classroom/style.css">
+<script type="module" src="../../assets/classroom/app.js"></script>
+<script type="module" src="../../assets/classroom/view.js"></script>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="../../assets/icons/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="../../assets/icons/icon-180.png"><script src="../../assets/js/pwa.js?v=21" type="module"></script><script src="../../assets/js/analytics.js" type="module"></script>
+<link rel="preload" as="style" href="../../assets/styles/daybook.css">
+</head>
+<body data-sheet-id="1xLCW5r6-bLWVILwdIuCnky7zVA4Ftj6AhOuY4_zQCBw" data-sheet-url="https://docs.google.com/spreadsheets/d/1xLCW5r6-bLWVILwdIuCnky7zVA4Ftj6AhOuY4_zQCBw/edit" data-snapshot="../../data/2-5.json" data-tab="schedule">
+<script>
+// Start both requests while the module graph loads. Consume each only once.
+{
+ const {sheetId,snapshot}=document.body.dataset;
+ const early=(url,ms)=>fetch(url,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(ms)}).catch(()=>null);
+ window.timetableStart={
+  saved:early(snapshot,5000),
+  live:navigator.onLine?early('https://docs.google.com/spreadsheets/d/'+sheetId+'/export?format=xlsx&_='+Date.now(),12000):null
+ };
+}
+</script>
+<link rel="stylesheet" href="../../assets/styles/install.css">
+<link rel="stylesheet" href="../../assets/classroom/style.css">
+<link rel="stylesheet" href="../../assets/styles/daybook.css">
+<header><div class="bar">
+<a href="../../" class="home"><i data-icon="grid"></i>クラス一覧</a>
+<span id="sync" role="status"></span>
+<button id="refresh" aria-label="更新"><i data-icon="refresh"></i></button>
+<button id="palette" popovertarget="colors" aria-label="配色と書体を選ぶ"><i data-icon="palette"></i></button>
+<div id="colors" popover aria-label="配色と書体"><strong>配色</strong>
+ <button data-color="green">深緑</button>
+ <button data-color="wine">臙脂</button>
+ <button data-color="navy">明るめの紺</button>
+ <strong>書体</strong>
+ <button data-font="A">A　Zen Old Mincho</button>
+ <button data-font="B">B　Shippori Mincho</button>
+ <button data-font="C">C　Zen Kaku Gothic New</button>
+ <button data-font="D">D　Klee One</button>
+ <button data-font="E">E　Kaisei Tokumin</button>
+ <button data-font="system">従来の書体</button>
+</div>
+<button id="theme" aria-label="ダークモード"><i data-icon="moon"></i></button>
+</div></header>
 <main>
-<div class="page-heading"><div><p class="eyebrow">CLASS 2–5</p><h1>時間割と連絡</h1></div><button id="refresh" type="button">↻ 更新</button></div>
-<p id="sync" class="sync" role="status" aria-live="polite">時間割を読み込んでいます…</p>
-<nav class="mobile-nav" aria-label="ページ内の移動"><a href="#timetable">時間割</a><a href="#announcements">連絡事項</a><a href="#related-links">関連リンク</a></nav>
-<div class="layout"><section id="timetable" class="schedule" aria-labelledby="schedule-title"><div class="section-heading"><h2 id="schedule-title">時間割</h2></div><nav id="days" class="days" aria-label="表示する日付"></nav><div class="day-heading"><h3 id="selected-date"></h3><div class="day-meta"><span id="week" class="badge"></span><span id="count"></span></div></div><ol id="lessons" class="lessons"></ol></section>
-<aside id="announcements" class="notices" aria-labelledby="notices-title"><div class="section-heading"><h2 id="notices-title">連絡事項</h2></div><p id="notice-date" class="notice-date"></p><div id="notice-content"></div></aside></div>
-<section id="related-links" class="links" aria-labelledby="links-title"><h2 id="links-title">関連リンク</h2><div><a id="source-link" href="#" target="_blank" rel="noopener"><span>元のスプレッドシート</span><span>↗</span></a><a id="lesson-change-link" href="#" target="_blank" rel="noopener"><span>授業時間変更</span><span>↗</span></a><a id="health-link" href="#" target="_blank" rel="noopener"><span>健康観察フォーム</span><span>↗</span></a><a id="feedback-link" href="#" target="_blank" rel="noopener"><span>電子版意見箱</span><span>↗</span></a></div></section>
-<footer>2-5 時間割bot閲覧用<span>Google スプレッドシートから読み込み</span></footer>
-</main></body></html>
+<div class="hero"><canvas aria-hidden="true"></canvas>
+<div><div class="school">鳥取西高等学校</div><h1>2<span>年</span>5<span>組</span></h1>
+<button id="forecast" aria-haspopup="dialog"><span>学校の天気</span><i data-icon="right"></i></button></div>
+</div>
+<dialog id="weather" aria-labelledby="weather-title">
+ <div class="weather-row"><h2 id="weather-title">鳥取西高周辺の天気</h2><button id="dismiss" aria-label="閉じる">×</button></div>
+ <div id="current" role="status">天気を取得中…</div>
+ <div id="hours"></div>
+ <div class="weather-row"><small id="stamp"></small><button id="retry">再取得</button></div>
+ <div class="weather-row"><strong>景色のプレビュー</strong><button id="auto">自動に戻す</button></div>
+ <canvas id="sample" aria-hidden="true"></canvas><small id="star-name" aria-live="polite"></small>
+ <div id="selectors">
+  <label>天気<select id="sky"><option value="">自動</option><option value="sun">晴れ</option><option value="cloud">曇り</option><option value="rain">雨</option><option value="snow">雪</option><option value="fog">霧</option><option value="storm">雷雨</option></select></label>
+  <label>時間帯<select id="phase"><option value="">自動</option><option value="dawn">早朝</option><option value="day">昼</option><option value="dusk">夕方</option><option value="night">夜</option></select></label>
+  <label>季節<select id="season"><option value="">自動</option><option value="spring">春</option><option value="summer">夏</option><option value="autumn">秋</option><option value="winter">冬</option></select></label>
+ </div>
+ <small>景色の設定はこの端末に保存されます。実際の天気に合わせるには「自動に戻す」を押してください。</small>
+ <div class="weather-row"><a href="https://open-meteo.com/" target="_blank" rel="noopener">予報提供 Open-Meteo ↗</a><button id="show">時間割で見る</button></div>
+</dialog>
+<div class="columns">
+<dialog id="preferences" aria-labelledby="prefs-heading">
+<form id="options">
+<div class="weather-row"><h2 id="prefs-heading">時間割の設定</h2><button type="button" id="close-options" aria-label="閉じる">×</button></div>
+<label>最初に表示する日<select name="start"><option value="auto">放課後に切り替え</option><option value="today">今日</option><option value="next">次の授業日</option></select></label>
+<label>放課後の切り替え<input type="time" name="cutoff" required></label>
+<label>過去の時間割<select name="history"><option value="3">3日分</option><option value="1">1日分</option><option value="0">表示しない</option></select></label>
+<label>景色のアニメーション<input type="checkbox" name="motion"></label>
+<label>授業中・次の授業を表示<input type="checkbox" name="highlight"></label>
+<details><summary>授業時刻を設定</summary>
+<p>入力した時限だけを強調します。短縮日課は「今日のみ」で設定できます。</p>
+<label>時程<select name="mode"><option value="normal">通常日課</option><option value="special">今日のみ</option></select></label>
+<div id="slots"></div></details>
+<p id="time-error" role="alert"></p>
+<button id="save-options">設定を保存</button>
+</form></dialog>
+<section id="schedule">
+<div class="heading"><h2>時間割</h2><span id="week"></span><span id="count"></span><button id="gear" aria-label="時間割の設定" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/></svg></button></div>
+<nav id="days" aria-label="日付"></nav>
+<h3 id="selected-date" class="sr"></h3>
+<button id="plan" hidden><i data-icon="calendar"></i><span></span><i data-icon="right"></i></button>
+<p id="past-note"></p><ol id="lessons"></ol>
+</section>
+<div class="side">
+<section id="news">
+<div class="heading"><h2>連絡事項</h2><span id="notice-date"></span></div>
+<div id="notice-content"></div>
+</section>
+<section id="related-links"><div class="heading"><h2>関連リンク</h2></div>
+<a id="source-link"><span></span></a><a id="lesson-change-link"><span></span></a><a id="health-link"><span></span></a><a id="feedback-link"><span></span></a>
+</section>
+</div></div>
+<div class="page-heading" hidden><span class="classmark">2–5</span></div>
+
+</main>
+<nav class="dock" aria-label="ページ切り替え">
+<button data-target="schedule" aria-pressed="true"><i data-icon="calendar"></i>時間割</button>
+<button data-target="news" aria-pressed="false"><i data-icon="bell"></i>連絡事項</button>
+<button data-target="related-links" aria-pressed="false"><i data-icon="link"></i>リンク</button>
+</nav>
+</body></html>
