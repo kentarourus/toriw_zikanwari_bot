@@ -343,5 +343,120 @@
       }
     ],
     "capturedAt": "2026-12-24T02:52:43.685Z"
+  },
+  {
+    "key": "2026-12-25",
+    "date": "12月25日",
+    "day": "25",
+    "weekday": "金",
+    "week": "A週",
+    "columnIndex": 3,
+    "lessons": [
+      {
+        "period": 1,
+        "subject": "言語文",
+        "style": {
+          "background": "#ffffff",
+          "foreground": "#4e3b7a",
+          "richColors": []
+        }
+      },
+      {
+        "period": 2,
+        "subject": "芸１A",
+        "style": {
+          "background": "#ffffff",
+          "foreground": "#4e3b7a",
+          "richColors": []
+        }
+      },
+      {
+        "period": 3,
+        "subject": "自科化",
+        "style": {
+          "background": "#ffffff",
+          "foreground": "#4e3b7a",
+          "richColors": []
+        }
+      },
+      {
+        "period": 4,
+        "subject": "英CⅠ",
+        "style": {
+          "background": "#ffffff",
+          "foreground": "#4e3b7a",
+          "richColors": []
+        }
+      },
+      {
+        "period": 5,
+        "subject": "大掃除",
+        "style": {
+          "background": "#ffffff",
+          "foreground": "#4e3b7a",
+          "richColors": []
+        }
+      },
+      {
+        "period": 6,
+        "subject": "学年集会\nⅠ年：体育館　　２年：講堂　　３年：音楽ホール",
+        "style": {
+          "background": "#ffffff",
+          "foreground": "#4e3b7a",
+          "richColors": []
+        }
+      },
+      {
+        "period": 7,
+        "subject": "LHR",
+        "style": {
+          "background": "#ffffff",
+          "foreground": "#4e3b7a",
+          "richColors": []
+        }
+      },
+      {
+        "period": 8,
+        "subject": "",
+        "style": {
+          "background": "#ffffff",
+          "foreground": "#4e3b7a",
+          "richColors": []
+        }
+      }
+    ],
+    "legend": [
+      {
+        "label": "時間変更",
+        "background": "#d9ead3",
+        "foreground": "#000000",
+        "richColors": []
+      },
+      {
+        "label": "振替授業",
+        "background": "#f4cccc",
+        "foreground": "#6aa84f",
+        "richColors": []
+      },
+      {
+        "label": "課題自習",
+        "background": "#ffff00",
+        "foreground": "#ff0000",
+        "richColors": []
+      },
+      {
+        "label": "教室変更",
+        "background": null,
+        "foreground": "#b45f06",
+        "richColors": []
+      },
+      {
+        "label": "公開授業",
+        "background": null,
+        "foreground": "#0000ff",
+        "richColors": []
+      }
+    ],
+    "capturedAt": "2026-12-24T15:03:21.620Z"
   }
 ]
