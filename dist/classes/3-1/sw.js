@@ -1,6 +1,6 @@
-const cacheName='school-daybook-31-v1';
+const cacheName='school-daybook-31-v2';
 const files=['./','./index.html','./manifest.webmanifest','./app.js','./style.css','./view.js','./weather.js',
- '../../assets/js/daybook.js','../../assets/js/schedule-ui.js','../../assets/js/timetable-dates.js?v=3',
+ '../../assets/js/navigation.js','../../assets/js/usage.js','../../assets/js/daybook.js','../../assets/js/schedule-ui.js','../../assets/js/timetable-dates.js?v=3',
  '../../assets/js/colors.js','../../assets/js/notices.js','../../assets/js/workbook.js?v=15',
  '../../assets/js/analytics.js','../../assets/js/pwa.js?v=21','../../assets/styles/install.css',
  '../../assets/styles/daybook.css','../../data/3-1.json','../../data/history-3-1.json'];

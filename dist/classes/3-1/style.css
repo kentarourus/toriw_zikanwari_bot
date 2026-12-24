@@ -100,7 +100,6 @@ h2{font-size:20px}
 #lessons li{min-height:51px;padding:9px 13px}
 .subject{font-size:18px}
 #related-links{margin-top:0}
-body:not([data-tab=schedule]) #schedule,body:not([data-tab=news]) #news,body:not([data-tab=related-links]) #related-links{display:none}
 .dock{position:fixed;bottom:0;width:100%;background:var(--paper);border-top:1px solid var(--line);display:flex;padding:6px 12px calc(6px + env(safe-area-inset-bottom));gap:6px}
 .dock button{flex:1;border-radius:16px;display:grid;justify-items:center;padding:6px 0;font-size:13px;gap:2px;color:var(--muted);transition:background .15s}
 .dock [aria-pressed=true]{color:var(--teal);background:var(--tint);font-weight:700}
@@ -142,3 +141,9 @@ body,button,select,#colors,h1,h1 span,#days strong,.period,#sync,#selectors sele
 
 .install-guide{background:var(--paper);color:var(--ink);border-color:var(--line)}
 @media(max-width:780px){main{padding-bottom:calc(94px + env(safe-area-inset-bottom))}}
+
+#usage{margin:18px 0 16px;color:var(--muted);font-size:13px;max-width:630px}
+#usage summary{cursor:pointer;padding:12px 0}
+#usage a{text-decoration:underline}
+#usage label{display:flex;align-items:center;gap:9px;min-height:44px;color:var(--ink);font-size:15px}
+#usage input{width:20px;height:20px;accent-color:var(--active)}

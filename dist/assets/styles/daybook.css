@@ -12,11 +12,9 @@
 #lessons{touch-action:pan-y pinch-zoom}
 #lessons .current-period{box-shadow:inset 3px 0 var(--teal)}
 .lesson-state{margin-left:auto;white-space:nowrap;color:var(--teal);font-size:12px;font-weight:bold}
-#review{margin-top:16px;border-top:1px solid var(--line)}
-#review summary,#preferences summary{padding:12px 0}
-#review label,#options label,#slots>div{display:flex;align-items:center;gap:8px;min-height:48px;border-bottom:1px solid var(--line)}
-#review label:has(:checked){color:var(--muted);text-decoration:line-through}
-#review input,#options input[type=checkbox]{width:20px;height:20px;accent-color:var(--active)}
+#preferences summary{padding:12px 0}
+#options label,#slots>div{display:flex;align-items:center;gap:8px;min-height:48px;border-bottom:1px solid var(--line)}
+#options input[type=checkbox]{width:20px;height:20px;accent-color:var(--active)}
 #preferences{width:min(94vw,430px);max-height:90dvh;overflow:auto;overscroll-behavior:contain;border:0;border-radius:18px;padding:16px;background:var(--paper);color:var(--ink);font-size:14px}
 #preferences::backdrop{background:#08192770}
 #options label,#slots>div{justify-content:space-between}
@@ -25,3 +23,5 @@
 #close-options{font-size:24px;width:44px;height:44px}
 #time-error{color:var(--danger)}
 #save-options{background:var(--active);color:white;min-height:46px;width:100%;border-radius:12px;margin-top:12px}
+
+@media(max-width:780px){#news,#related-links{margin-top:34px;scroll-margin-top:14px}.dock{z-index:4}}

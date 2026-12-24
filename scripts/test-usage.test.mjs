@@ -2,14 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {eventURL,metrics} from '../dist/test/usage.js';
+import {eventURL,metrics} from '../dist/assets/js/usage.js';
 import {aggregate,range} from './test-usage-report.mjs';
 
 test('only predefined, sessionless event codes',()=>{
  for(const bad of ['constructor','__proto__','name@example.com','abc?token=test','/','toString'])assert.equal(eventURL(bad),null);
  for(const k of Object.keys(metrics))assert.match(eventURL(k),/^https:\/\/toriw-zikanwari-bot\.goatcounter\.com\/count\?e=true&ns=true&p=twtest1-[a-zA-Z]+$/);
 });
-test('no consent, withdrawal, opt-in, deduplication, DNT and GPC',()=>{
+test('default on, withdrawal, opt-in, deduplication, DNT and GPC',()=>{
  const handlers={},events=[],toggle={},status={},navigator={onLine:true};
  const el={addEventListener(){}};
  const ctx={localStorage:new Map(),navigator,document:{
@@ -20,10 +20,11 @@ test('no consent, withdrawal, opt-in, deduplication, DNT and GPC',()=>{
  fetch:(url,opts)=>{events.push([url,opts]);return Promise.resolve()}};
  ctx.localStorage.getItem=ctx.localStorage.get;
  ctx.localStorage.setItem=ctx.localStorage.set;
- runInNewContext(readFileSync(new URL('../dist/test/usage.js',import.meta.url),'utf8').replaceAll('export ',''),ctx);
+ runInNewContext(readFileSync(new URL('../dist/assets/js/usage.js',import.meta.url),'utf8').replaceAll('export ',''),ctx);
  const allow=v=>{toggle.checked=v;toggle.onchange()};
- ctx.mark('news');handlers.flush();assert.equal(events.length,0);
- allow(true);ctx.mark('refresh');allow(false);handlers.flush();assert.equal(events.length,0);
+ assert.equal(toggle.checked,true); handlers.flush();assert.equal(events.length,1);
+ allow(false);ctx.mark('news');handlers.flush();assert.equal(events.length,1);
+ allow(true);ctx.mark('refresh');allow(false);handlers.flush();assert.equal(events.length,1);
  allow(true);ctx.switched('schedule','news');ctx.switched('news','schedule');ctx.mark('news');ctx.mark('private');handlers.flush();
  ctx.mark('news');handlers.flush();
  assert.deepEqual(events.map(([u])=>u.split('twtest1-')[1]).sort(),['back','news','open','schedule']);

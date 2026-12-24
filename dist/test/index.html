@@ -82,9 +82,8 @@ window.testAppearance=(()=>{
 <div class="weather-row"><h2 id="prefs-heading">時間割の設定</h2><button type="button" id="close-options" aria-label="閉じる">×</button></div>
 <label>最初に表示する日<select name="start"><option value="auto">放課後に切り替え</option><option value="today">今日</option><option value="next">次の授業日</option></select></label>
 <label>放課後の切り替え<input type="time" name="cutoff" required></label>
-<label>過去の時間割<select name="history"><option value="7">7日分</option><option value="3">3日分</option><option value="1">1日分</option><option value="0">表示しない</option></select></label>
+<label>過去の時間割<select name="history"><option value="3">3日分</option><option value="1">1日分</option><option value="0">表示しない</option></select></label>
 <label>景色のアニメーション<input type="checkbox" name="motion"></label>
-<label>復習チェックリスト<input type="checkbox" name="review"></label>
 <label>授業中・次の授業を表示<input type="checkbox" name="highlight"></label>
 <details><summary>授業時刻を設定</summary>
 <p>入力した時限だけを強調します。短縮日課は「今日のみ」で設定できます。</p>
@@ -99,7 +98,6 @@ window.testAppearance=(()=>{
 <h3 id="selected-date" class="sr"></h3>
 <button id="plan" hidden><i data-icon="calendar"></i><span></span><i data-icon="right"></i></button>
 <p id="past-note"></p><ol id="lessons"></ol>
-<details id="review" hidden><summary id="review-title"></summary><div id="review-list"></div></details>
 </section>
 <div class="side">
 <section id="news">
@@ -111,10 +109,10 @@ window.testAppearance=(()=>{
 </section>
 </div></div>
 <details id="usage">
- <summary>利用状況の集計について　<span id="usage-status">オフ</span></summary>
- <p>試作版の改善に協力する場合だけオンにしてください。タブや日付の切り替え、過去・明日・放課後の今日への切り替え、復習機能の利用有無、短時間の戻り操作、表示設定、天気の利用、読み込み時間の区分や失敗を、ページを開くごとに各項目1回まで集計します。</p>
+ <summary>利用状況の集計について　<span id="usage-status">確認中</span></summary>
+ <p>改善のため操作を自動集計します。下のチェックを外すと両ページで停止できます。タブや日付の切り替え、過去・明日・放課後の今日への切り替え、短時間の戻り操作、表示設定、天気の利用、読み込み時間の区分や失敗を、ページを開くごとに各項目1回まで集計します。</p>
  <p>氏名・識別ID・画面の内容・操作順・操作時刻は送りません。集計先の <a href="https://www.goatcounter.com/help/privacy" target="_blank" rel="noopener noreferrer">GoatCounter</a> には通信時にIPアドレスやブラウザ情報が伝わります。日別・週別で5件以上の項目は公開されます。</p>
- <label><input id="usage-toggle" type="checkbox"> この端末で集計に協力する</label>
+ <label><input id="usage-toggle" type="checkbox"> テスト版と3年1組の操作集計を有効にする</label>
  <p>いつでもオフにできます。未送信分は破棄し、送信済みの集計は残ります。</p>
 </details>
 </main>

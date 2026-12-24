@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {merge,choose,shift,periodState} from '../dist/assets/js/daybook.js';
 const today='2026-12-25',prefs={start:'auto',cutoff:'16:00'};
 const days=Array.from({length:12},(_,i)=>({key:shift(today,i-8),weekday:'金土日月'[(i+4)%4],lessons:[{period:1,subject:[9,10].includes(i)?'':'数学'}],capturedAt:'2026-12-25T00:00:00Z'}));
-test('history includes 7 days, today and 3 future days, latest data wins',()=>{
+test('history includes 3 days, today and 3 future days, latest data wins',()=>{
  const replacement={...days[8],capturedAt:'2026-12-25T01:00:00Z'};
  const result=merge(today,[replacement],days);
- assert.equal(result.length,11);assert.equal(result[7],replacement);
+ assert.equal(result.length,7);assert.equal(result[3],replacement);
  assert.equal(shift('2027-01-01',-1),'2026-12-31');
 });
 test('skip empty weekend after cutoff, respect manual selection',()=>{

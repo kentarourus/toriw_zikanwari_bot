@@ -12,7 +12,7 @@ export function collect(data){
 }
 export function merge(today,...groups){
  const map=new Map();
- const min=shift(today,-7),max=shift(today,3);
+ const min=shift(today,-3),max=shift(today,3);
  for(const day of groups.flat()){
   if(!day?.key||day.key<min||day.key>max||!Array.isArray(day.lessons)||!Number.isFinite(Date.parse(day.capturedAt)))continue;
   const old=map.get(day.key);

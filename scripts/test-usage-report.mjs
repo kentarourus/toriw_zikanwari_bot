@@ -1,5 +1,5 @@
 import {fetchStats} from './stats-api.mjs';
-import {metrics} from '../dist/test/usage.js';
+import {metrics} from '../dist/assets/js/usage.js';
 import {appendFileSync,readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 
@@ -26,7 +26,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const site=process.env.GOATCOUNTER_SITE||JSON.parse(readFileSync('dist/stats/config.json','utf8')).site;
  if(site!=='toriw-zikanwari-bot'||!token)throw Error('Missing site configuration');
  const now=Date.now();
- const lines=['## /test/ 操作集計（日本時間）','同意したページ表示ごとに各項目最大1件。人数・総クリック数ではありません。5件未満は非表示。集計遅延あり。'];
+ const lines=['## テスト版・3年1組 操作集計（日本時間）','集計対象のページ表示ごとに各項目最大1件。人数・総クリック数ではありません。5件未満は非表示。集計遅延あり。'];
  for(const days of [1,7]){
   const span=range(now,days);
   const query=new URLSearchParams({...span,limit:100,group:'day'});

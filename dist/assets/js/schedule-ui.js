@@ -8,7 +8,9 @@ export function setup(render,mark=()=>{}){
  const path=new URL(document.body.dataset.snapshot,location.href);
  path.pathname=path.pathname.replace(/([^/]+\.json)$/,'history-$1');
  const store='book:'+path.pathname;
- const prefs={start:'auto',cutoff:'16:00',history:'7',highlight:true,motion:true,review:true,normal:[],...read(store+':prefs',{})};
+ const prefs={start:'auto',cutoff:'16:00',history:'3',highlight:true,motion:true,normal:[],...read(store+':prefs',{})};
+ if(!['0','1','3'].includes(prefs.history))prefs.history='3';
+ delete prefs.review;
  let archive=read(store,[]),manual=null,selected,visible=[],focusDay=true;
  let lastSource,lastSaved='',live=[];
  const group=$('days');
@@ -25,10 +27,10 @@ export function setup(render,mark=()=>{}){
  const form=$('options');
  const rows=$('slots');
  function prune(){
-  const first=shift(tokyoDateKey(),-7);
+  const first=shift(tokyoDateKey(),-3);
   try{
    for(const key of Object.keys(localStorage)){
-    if((key.startsWith(store+':review:')||key.startsWith(store+':slots:'))&&key.slice(-10)<first)localStorage.removeItem(key);
+    if(key.startsWith(store+':review:')||(key.startsWith(store+':slots:')&&key.slice(-10)<first))localStorage.removeItem(key);
    }
   }catch{}
  }
@@ -51,7 +53,7 @@ export function setup(render,mark=()=>{}){
  form.mode.onchange=loadTimes;
  $('gear').onclick=()=>{
   for(const k of ['start','cutoff','history'])form.elements[k].value=prefs[k];
-  for(const k of ['highlight','motion','review'])form.elements[k].checked=prefs[k];
+  for(const k of ['highlight','motion'])form.elements[k].checked=prefs[k];
   form.mode.value=read(dateSchedule(),null)?'special':'normal';
   loadTimes();$('time-error').textContent='';dialog.showModal();
  };
@@ -69,7 +71,7 @@ export function setup(render,mark=()=>{}){
   }
   const reset=form.start.value!==prefs.start||form.cutoff.value!==prefs.cutoff;
   for(const k of ['start','cutoff','history'])prefs[k]=form.elements[k].value;
-  for(const k of ['highlight','motion','review'])prefs[k]=form.elements[k].checked;
+  for(const k of ['highlight','motion'])prefs[k]=form.elements[k].checked;
   if(form.mode.value==='special'&&end)save(dateSchedule(),slots);
   else{
    if(form.mode.value==='normal')prefs.normal=slots;
@@ -124,7 +126,7 @@ export function setup(render,mark=()=>{}){
   if(!day){
    group.replaceChildren();$('lessons').textContent='この期間の時間割を取得できません。更新してください。';
    $('past-note').textContent='';$('week').textContent='';$('count').textContent='';
-   $('review').hidden=true;$('plan').hidden=true;selected=null;return null;
+   $('plan').hidden=true;selected=null;return null;
   }
   if(day.key!==selected?.key)focusDay=true;
   selected=day;
@@ -147,25 +149,8 @@ export function setup(render,mark=()=>{}){
   $('past-note').textContent=day.key<today||!live.some(d=>d.key===day.key)?'保存した時間割 · '+day.date+'（'+day.weekday+'）':'';
   $('week').textContent=day.week;
   $('selected-date').textContent=day.date+'（'+day.weekday+'曜日）';
-  const review=$('review'),root=$('review-list');
-  const target=day.key<today?day:all.find(d=>d.key===today);
-  const lessons=target?.lessons.filter(l=>l.subject)||[];
-  review.hidden=!prefs.review||!lessons.length;
-  root.replaceChildren();
-  if(!review.hidden){
-   const id=store+':review:'+target.key,checks=read(id,{});
-   const update=()=>{$('review-title').textContent=(target.key===today?'今日':target.date)+'の振り返り　'+lessons.filter(l=>checks[l.period]===l.subject).length+' / '+lessons.length};
-   for(const l of lessons){
-    const label=document.createElement('label'),box=document.createElement('input');
-    box.type='checkbox';box.checked=checks[l.period]===l.subject;
-    box.onchange=()=>{checks[l.period]=box.checked?l.subject:null;save(id,checks);mark('reviewCheck');update()};
-    label.append(box,l.period+'限　'+l.subject.split('\n')[0]);root.append(label);
-   }
-   update();
-  }
   return day;
  }
- $('review').ontoggle=()=>{if($('review').open)mark('reviewOpen')};
  function highlight(){
   $('lessons').querySelectorAll('.lesson-state').forEach(n=>n.remove());
   $('lessons').querySelectorAll('.current-period').forEach(n=>n.classList.remove('current-period'));

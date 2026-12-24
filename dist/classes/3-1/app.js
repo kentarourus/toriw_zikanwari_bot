@@ -1,3 +1,4 @@
+import {mark} from '../../assets/js/usage.js';
 import {setup} from '../../assets/js/schedule-ui.js';
 
 import {parseDays} from '../../assets/js/timetable-dates.js?v=3';
@@ -15,7 +16,7 @@ const timestamp=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',dateStyle
 const cell=(rows,r,c)=>String(rows[r]?.[c]??'').trim();
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
 
-const book=typeof document==='undefined'?null:setup(()=>{if(data)render()});
+const book=typeof document==='undefined'?null:setup(()=>{if(data)render()},mark);
 function render(){
 const chosen=book.show(data);if(!chosen)return;
 const count=chosen.lessons.filter(l=>l.subject).length;$('count').textContent=count?`${count}コマ`:'';$('lessons').replaceChildren();
@@ -104,6 +105,7 @@ let refreshAgain=false;
 async function refresh() {
  if(loading)return;
  loading=true;
+ const started=performance.now();
  lastAttempt=Date.now();
  const sync=$('sync');
  // Start the server snapshot and live request together on first load.
@@ -135,6 +137,8 @@ async function refresh() {
   data=next;
   try{localStorage.setItem(cacheKey,JSON.stringify(next));}catch{}
   render();
+  const elapsed=performance.now()-started;
+  mark(elapsed<2000?'fast':elapsed<5000?'medium':'slow');
   sync.classList.add('ready');
   sync.textContent=timestamp.format(new Date(next.capturedAt)).split(' ').at(-1)+' 更新';
  }catch{
@@ -142,6 +146,7 @@ async function refresh() {
   let local=null;
   try{local=JSON.parse(localStorage.getItem(cacheKey));}catch{}
   data=newestValidSnapshot([data,local,await (backup??fetchSavedSnapshot())]);
+  mark(data?'fallback':'error');
   if(data)render();
   sync.classList.add('error');
   sync.textContent=data

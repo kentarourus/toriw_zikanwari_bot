@@ -1,3 +1,5 @@
+import {navigation} from '../../assets/js/navigation.js';
+import {switched} from '../../assets/js/usage.js';
 
 const icons={
  palette:'M12 3a9 9 0 1 0 0 18c3 0 1-3 1-4.5s1-2.5 3-2.5h2a3 3 0 0 0 3-3c0-4-4-8-9-8Z M7 12h.5M10 8h.5M15 8h.5',
@@ -15,14 +17,7 @@ function icon(node,name){
 }
 for(const node of document.querySelectorAll('[data-icon]'))icon(node,node.dataset.icon);
 const buttons=[...document.querySelectorAll('.dock button')];
-function switchTab(id){
-
- document.body.dataset.tab=id;
- document.dispatchEvent(new Event('tabchange'));
- for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.target===id));
- if(matchMedia('(max-width:780px)').matches)window.scrollTo(0,0);
- else document.getElementById(id).scrollIntoView({block:'nearest'});
-}
+const switchTab=navigation(switched);
 for(const button of buttons)button.onclick=e=>{if(skipClick&&e.detail)return;switchTab(button.dataset.target)};
 const dock=document.querySelector('.dock');
 let startX=null,skipClick=false;
@@ -38,7 +33,7 @@ dock.onpointerup=event=>{
  skipClick=true;
  const bounds=dock.getBoundingClientRect();
  const index=Math.floor((event.clientX-bounds.left)*buttons.length/bounds.width);
- switchTab(buttons[Math.max(0,Math.min(index,buttons.length-1))].dataset.target);
+ switchTab(buttons[Math.max(0,Math.min(index,buttons.length-1))].dataset.target,true);
 };
 document.querySelector('#plan').onclick=()=>switchTab('news');
 const theme=document.querySelector('#theme');
