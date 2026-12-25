@@ -399,7 +399,7 @@
       },
       {
         "period": 6,
-        "subject": "学年集会\nⅠ年：体育館　　２年：講堂　　３年：音楽ホール",
+        "subject": "学年集会\nⅠ年：体育館　　２年：講堂　　３年：音楽ホール　教室",
         "style": {
           "background": "#d9ead3",
           "foreground": "#000000",
@@ -457,6 +457,6 @@
         "richColors": []
       }
     ],
-    "capturedAt": "2026-12-24T22:08:27.481Z"
+    "capturedAt": "2026-12-25T02:43:40.976Z"
   }
 ]
