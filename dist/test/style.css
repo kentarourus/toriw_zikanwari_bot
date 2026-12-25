@@ -29,7 +29,8 @@ header{border-bottom:1px solid var(--line)}
 .bar button:hover,#days button:hover:not([aria-pressed=true]){background:var(--stripe)}
 #sync{color:var(--muted);font-size:12px;text-align:right}
 #sync.error{color:var(--danger)}
-#refresh:disabled i{animation:rotate 1.2s linear infinite}
+#refresh[aria-disabled="true"]{cursor:progress;pointer-events:none}
+#refresh[aria-disabled="true"] i{animation:rotate 1.2s linear infinite}
 @keyframes rotate{to{transform:rotate(360deg)}}
 .hero{height:172px;position:relative;display:flex;align-items:center;border-bottom:1px solid var(--line);overflow:hidden}
 canvas{position:absolute;right:0;bottom:0;height:100%;width:78%;mask-image:linear-gradient(90deg,transparent,#000 33%);pointer-events:none}

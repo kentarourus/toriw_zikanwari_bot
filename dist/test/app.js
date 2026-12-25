@@ -135,7 +135,8 @@ async function refresh() {
   backup.then(snapshot=>preview(snapshot,3600000));
   try{preview(JSON.parse(localStorage.getItem(cacheKey)),300000)}catch{}
  }
- $('refresh').disabled=true;
+ // Keep the button focusable during refresh. The loading guard blocks duplicate requests.
+ $('refresh').setAttribute('aria-disabled','true');
  sync.classList.remove('error','ready');
  sync.removeAttribute('title');
  sync.textContent=data?`${timestamp.format(new Date(data.capturedAt))} 取得の内容 · 最新情報を確認中…`:'更新中…';
@@ -171,7 +172,7 @@ async function refresh() {
    : '時間割を読み込めませんでした。「更新」で再試行するか、元のシートをご確認ください。';
  }finally{
   loading=false;
-  $('refresh').disabled=false;
+  $('refresh').removeAttribute('aria-disabled');
   if(refreshAgain){refreshAgain=false;refresh()}
  }
 }
