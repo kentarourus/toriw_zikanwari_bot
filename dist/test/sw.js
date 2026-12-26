@@ -1,4 +1,4 @@
-const CACHE = 'school-daybook-test-v22';
+const CACHE = 'school-daybook-test-v23';
 const APP_FILES = [
  '../assets/js/navigation.js','../assets/js/usage.js','../assets/js/daybook.js','../assets/js/schedule-ui.js','../assets/js/timetable-dates.js?v=3','../assets/js/colors.js','../assets/styles/daybook.css','../data/history-2-3.json',
  './','./index.html','./style.css','./view.js','./weather.js','./usage.js','./app.js','./colors.js',
@@ -30,11 +30,19 @@ self.addEventListener('fetch',event=>{
  }
   if (event.request.method !== 'GET' || new URL(event.request.url).origin !== location.origin) return;
   if (event.request.mode === 'navigate') {
-    event.respondWith(fetch(event.request).then(response => {
+    // Never replace an installed page with a temporary server error.
+    const cache = caches.open(CACHE);
+    const network = fetch(event.request).catch(() => null);
+    event.waitUntil(network.then(response => {
+      if (response?.status !== 200) return;
       const copy = response.clone();
-      caches.open(CACHE).then(cache => cache.put(event.request, copy));
-      return response;
-    }).catch(() => caches.match(event.request).then(response => response || caches.match('./'))));
+      return cache.then(store => store.put(event.request, copy));
+    }).catch(() => {}));
+    event.respondWith(network.then(async response => {
+      if (response && response.status < 500) return response;
+      const store = await cache;
+      return await store.match(event.request) || await store.match('./') || response || Response.error();
+    }));
     return;
   }
   event.respondWith(fetch(event.request, {cache:'no-store'}).then(async response => {
