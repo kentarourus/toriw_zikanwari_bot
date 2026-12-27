@@ -1,4 +1,4 @@
-const CACHE = 'school-daybook-test-v26';
+const CACHE = 'school-daybook-test-v27';
 const APP_FILES = [
  '../assets/js/navigation.js','../assets/js/usage.js','../assets/js/daybook.js','../assets/js/schedule-ui.js','../assets/js/timetable-dates.js?v=3','../assets/js/colors.js','../assets/styles/daybook.css','../data/history-2-3.json',
  './','./index.html','./style.css?v=25','./view.js?v=25','./portal.css?v=26','./portal.js?v=24','./weather.js','./usage.js','./app.js?v=24','./colors.js',

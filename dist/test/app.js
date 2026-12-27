@@ -114,6 +114,14 @@ export function newestValidSnapshot(candidates) {
 }
 
 let refreshAgain=false;
+function showOffline(){
+ const sync=$('sync');
+ sync.classList.remove('ready');
+ sync.classList.add('error');
+ sync.textContent=data
+  ? 'オフライン · '+timestamp.format(new Date(data.capturedAt))+' 取得分'
+  : 'オフライン · 保存データがありません。接続後に自動更新します。';
+}
 async function refresh() {
  if(loading)return;
  loading=true;
@@ -177,6 +185,7 @@ async function refresh() {
    ? `最新データを確認できません。${timestamp.format(new Date(data.capturedAt))} の保存内容です。元のシートをご確認ください。`
    : '時間割を読み込めませんでした。「更新」で再試行するか、元のシートをご確認ください。';
  }finally{
+  if(!navigator.onLine)showOffline();
   loading=false;
   $('refresh').removeAttribute('aria-disabled');
   if(refreshAgain){refreshAgain=false;refresh()}
@@ -192,6 +201,9 @@ if(typeof document!=='undefined'){
  document.addEventListener('visibilitychange',refreshWhenVisible);
  window.addEventListener('pageshow',event=>{if(event.persisted)refresh();});
  const forceRefresh=()=>{if(loading)refreshAgain=true;else refresh()};
+ window.addEventListener('offline',()=>{
+  if(data||!loading)showOffline();
+ });
  window.addEventListener('online',forceRefresh);
  document.addEventListener('daychange',forceRefresh);
  window.setInterval(refreshWhenVisible,5*60000);
