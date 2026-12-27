@@ -7,7 +7,6 @@
 }
 :root[data-color=green]{--accent:#00665a;--bright:#92e1cc;--fill:#13675e;--haze:#9ae3c7}
 :root[data-color=wine]{--accent:#932749;--bright:#ffb0c7;--fill:#99344f;--haze:#eaa0bf}
-:root[data-color=navy]{--accent:#285593;--bright:#a7ccff;--fill:#315995;--haze:#95bdff}
 :root[data-tone=morning]{--sky-glow:#95c4ff;--base-light:#edf4fb}
 :root[data-tone=dawn]{--sky-glow:#feaa88;--base-dark:#17182d;--base-light:#fff4ed}
 :root[data-tone=dusk]{--sky-glow:#ff936c;--base-dark:#302638;--base-light:#fbefe9}

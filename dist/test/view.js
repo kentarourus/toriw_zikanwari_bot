@@ -241,7 +241,7 @@ function paint(target,{phase,sky,season},preview){
  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
  // Text colors brighten in dark mode. Landscape shadows must stay dark.
  const dim=document.documentElement.classList.contains('dark');
- const accent=({wine:'#8d2545',navy:'#305b97',iris:'#373784'})[document.documentElement.dataset.color]||'#006b60';
+ const accent=({wine:'#8d2545',iris:'#373784'})[document.documentElement.dataset.color]||'#006b60';
  const ink=night?'#071228':accent;
  const paper=night?'#697e99':'#f1f4ee';
  const mix=amount=>'color-mix(in srgb, '+ink+' '+amount+'%, '+paper+')';
