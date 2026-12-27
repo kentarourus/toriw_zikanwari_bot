@@ -1,0 +1,185 @@
+/* Test page only. Keep the timetable's sheet colours and existing font selector. */
+:root {
+ --ease:cubic-bezier(.2,.8,.2,1);
+ --spectrum:linear-gradient(98deg,#425cff 0%,#955fea 34%,#da6093 62%,#ff9859 85%,#eed478);
+ --accent:#4246ba;--bright:#acadff;--fill:#4245c8;
+ --sky-glow:#9abcf6;--haze:#d5b9f2;
+}
+:root[data-color=green]{--accent:#00665a;--bright:#92e1cc;--fill:#13675e;--haze:#9ae3c7}
+:root[data-color=wine]{--accent:#932749;--bright:#ffb0c7;--fill:#99344f;--haze:#eaa0bf}
+:root[data-color=navy]{--accent:#285593;--bright:#a7ccff;--fill:#315995;--haze:#95bdff}
+:root[data-tone=morning]{--sky-glow:#95c4ff;--base-light:#edf4fb}
+:root[data-tone=dawn]{--sky-glow:#feaa88;--base-dark:#17182d;--base-light:#fff4ed}
+:root[data-tone=dusk]{--sky-glow:#ff936c;--base-dark:#302638;--base-light:#fbefe9}
+:root[data-tone=night]{--sky-glow:#5251ca;--base-dark:#0a0a1a}
+:root[data-tone=midnight]{--sky-glow:#4244ad;--base-dark:#060611}
+:root[data-sky=rain],:root[data-sky=storm],:root[data-sky=fog]{--sky-glow:#8195b9}
+:root[data-sky=snow]{--sky-glow:#c2dbff}
+:root[data-color][data-mode]{
+ --paper:var(--base-light,#f5f7fa);--ink:#182039;--muted:#515c75;
+ --teal:var(--accent);--active:var(--fill);
+ --line:rgb(26 36 84 / .1);--panel:#ffffffb8;--solid:#fcfdff;
+ --stripe:rgb(38 45 99 / .048);--tint:color-mix(in srgb,var(--teal) 10%,transparent);
+ --glow-strength:28%;--veil:#ffffff54;--shadow:0 8px 32px #2c345208;
+}
+:root.dark[data-color][data-color]{
+ --paper:var(--base-dark,#0c0d22);--ink:#f3f3ff;--muted:#b8bdd5;
+ --teal:var(--bright);--line:#ffffff16;--panel:#ffffff0e;--solid:#191a31;
+ --stripe:#ffffff0c;--tint:color-mix(in srgb,var(--teal) 15%,transparent);
+ --glow-strength:23%;--veil:#ffffff0b;--shadow:none;
+}
+@property --sky-glow {syntax:"<color>";inherits:true;initial-value:#9abcf6}
+:root{transition:--sky-glow .6s var(--ease)}
+:root.gradual-sky{transition:--sky-glow 180s linear}
+body{isolation:isolate;transition:background-color .6s var(--ease),color .6s var(--ease)}
+body::before,body::after{
+ content:'';position:fixed;inset:0;pointer-events:none;z-index:-1;
+ background:radial-gradient(ellipse 62% 64% at 78% 1%,color-mix(in srgb,var(--sky-glow) var(--glow-strength),transparent),transparent);
+}
+body::after{background:radial-gradient(ellipse 65% 72% at 2% 65%,color-mix(in srgb,var(--haze) 14%,transparent),transparent)}
+.dark body::after{opacity:.45}
+header{border:0}
+.bar,main{width:min(1080px,93%)}
+.bar{min-height:66px}
+.bar button,#gear,#days button,#colors button,.dock button,#related-links a{
+ transition:transform 180ms var(--ease),background-color 120ms var(--ease),color 120ms var(--ease)
+}
+button:active,#related-links a:active{transform:scale(.97);transition-duration:80ms}
+@media(hover:hover){
+ .bar button:hover,#gear:hover,#colors button:hover,#related-links a:hover{background-color:var(--stripe);transition-duration:0s}
+}
+.hero,#schedule,#news,#related-links{
+ border:1px solid var(--line);border-radius:16px;
+ background:var(--panel);box-shadow:var(--shadow);
+ transition:background-color .6s var(--ease),border-color .6s var(--ease)
+}
+.hero{height:182px;padding-inline:32px;background:linear-gradient(105deg,var(--panel),var(--veil));isolation:isolate}
+.hero canvas{width:82%;mask-image:linear-gradient(90deg,transparent,#000 54%)}
+.hero::before{
+ content:'';position:absolute;inset:0;pointer-events:none;
+ background:radial-gradient(ellipse at 43% 0%,color-mix(in srgb,var(--sky-glow) 35%,transparent),transparent 62%);
+ animation:light 14s ease-in-out infinite alternate;
+}
+.school{font:600 14px/1.5 "Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:.18em}
+h1{font:500 62px/1.18 "Segoe UI",system-ui,sans-serif;letter-spacing:-.055em;margin:2px 0 7px}
+h1 span{font:600 .46em "Yu Mincho","Hiragino Mincho ProN",serif}
+#forecast{position:static;gap:5px}
+#forecast span,#forecast i{position:relative}
+#forecast:focus-visible:after{outline:2px solid var(--teal);outline-offset:-4px;border-radius:16px}
+.columns{grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);gap:20px;align-items:start;padding:20px 0 0}
+.side{padding:0;border:0}
+#schedule,#news,#related-links{padding:20px 24px;backdrop-filter:blur(14px)}
+#related-links{margin-top:20px}
+.heading{gap:9px;margin-bottom:15px}
+.heading h2{white-space:nowrap;letter-spacing:.06em;font-size:21px}
+#gear{border-radius:11px}
+#week:not(:empty){border-radius:6px;padding:2px 8px;overflow-wrap:anywhere}
+#days button{border-radius:11px;border:1px solid transparent;font-variant-numeric:tabular-nums}
+#days button strong{font:600 26px/1.15 "Segoe UI",system-ui,sans-serif;letter-spacing:-.035em;background:transparent}
+#days button[aria-pressed=true]{background:linear-gradient(135deg,var(--active),color-mix(in srgb,var(--active) 85%,#8579ff));border-color:#ffffff26}
+#days [aria-pressed=true] strong{background:none}
+#days button.is-today:not([aria-pressed=true]){background:var(--tint);box-shadow:none;border-color:color-mix(in srgb,var(--teal) 38%,transparent)}
+.day-strip{margin-bottom:18px}
+#lessons li,#lessons li:nth-child(odd){position:relative;gap:16px;min-height:60px;padding:10px 12px;border-radius:0;background:transparent;border-top:1px solid var(--line)}
+#lessons li.current-period{background:var(--tint);border-color:transparent;border-radius:9px;box-shadow:inset 3px 0 var(--teal);overflow:hidden}
+#lessons li.current-period+li{border-top-color:transparent}
+#lessons .current-period::after{
+ content:'';position:absolute;bottom:0;left:0;height:3px;width:100%;
+ background:var(--spectrum);transform-origin:left;transform:scaleX(var(--progress,0));transition:transform .45s var(--ease)
+}
+.period,#sync,.lesson-state{font-variant-numeric:tabular-nums}
+.period{font:500 14px "Yu Gothic UI",sans-serif}
+.lesson-detail{min-width:0;overflow-wrap:anywhere;position:relative}
+.subject{font-size:18px;font-weight:600}
+.subject[style*="color:"]:not([style*="background-color"]),.change-label[style*="color:"]:not([style*="background-color"]){background:#fff}
+.subject[style*="background-color"],.change-label[style*="background-color"]{color:#192134}
+.subject[style]{border-radius:4px;padding:0 4px}
+.ended .subject:not([style]),.blank .subject,.empty{color:var(--muted)}
+.lesson-state{font-size:12px;font-weight:600}
+#lessons li:not(.current-period) .lesson-state::before{content:"";display:inline-block;border-radius:50%;width:6px;height:6px;background:currentColor;margin-right:6px;vertical-align:2px}
+.revision summary{font-size:12px;border-radius:6px;padding:0 7px;gap:3px;background:var(--tint)}
+.revision[open]{width:100%}
+.revision[open] summary{width:max-content}
+.revision span{display:block;font-size:13px;color:var(--muted);white-space:pre-line}
+.old-subject{position:absolute;inset:0;overflow:hidden;pointer-events:none;animation:out .16s both}
+.notice-block:last-child,#related-links a:last-child{border:0;padding-bottom:4px}
+.notice-block p,#related-links a{line-height:1.7}
+#related-links a{gap:12px}
+#usage{padding:0 6px}
+#weather,#preferences,#colors{background:var(--solid);box-shadow:0 24px 70px #0003;border:1px solid var(--line)}
+#colors [data-color=iris]:before{background:#4245c8}
+#colors .modes{display:flex;gap:2px}
+#colors .modes button{padding:0 10px;width:auto;flex:auto;justify-content:center}
+#colors .modes button[aria-pressed=true]{color:var(--teal);font-weight:bold}
+#colors .modes button:after{display:none}
+#preferences::backdrop,#weather::backdrop{background:#080b245c;backdrop-filter:blur(6px)}
+@media(max-width:780px){
+ .bar,main{width:calc(100% - 24px)}
+ .bar{min-height:56px;padding:0 3px}
+ #sync.error{padding-top:0}
+ .hero{height:132px;padding-inline:16px}
+ .hero canvas{width:70%;mask-image:linear-gradient(90deg,transparent,#000 43%)}
+ .school{font-size:11px;letter-spacing:.12em}
+ h1{font-size:44px;margin:4px 0}
+ #forecast{font-size:11px}
+ .columns{padding-top:12px}
+ #schedule,#news,#related-links{padding:12px 14px 14px;margin-top:0}
+ #news,#related-links{margin-top:14px}
+ .heading{margin-bottom:10px}
+ .heading h2{font-size:19px}
+ .heading span{font-size:12px}
+ #gear{width:36px;height:36px}
+ #lessons li,#lessons li:nth-child(odd){padding:9px 8px;gap:11px;min-height:52px}
+ .day-strip{grid-template-columns:25px minmax(0,1fr) 25px;gap:2px;margin:0 -6px 12px}
+ #days button strong{font-size:23px}
+ #days button{padding:7px 0;gap:3px}
+ .dock{
+  left:50%;transform:translateX(-50%);width:min(94%,470px);bottom:calc(9px + env(safe-area-inset-bottom));
+  border-radius:22px;border:1px solid var(--line);padding:5px;gap:0;isolation:isolate;
+  background:color-mix(in srgb,var(--solid) 89%,transparent);box-shadow:0 5px 22px #0002;backdrop-filter:blur(20px)
+ }
+ .dock::before{
+  content:'';position:absolute;z-index:-1;inset:5px auto 5px 5px;
+  width:calc((100% - 10px)/3);border-radius:17px;background:var(--tint);
+  transition:transform .18s var(--ease)
+ }
+ body[data-tab=news] .dock::before{transform:translateX(100%)}
+ body[data-tab=related-links] .dock::before{transform:translateX(200%)}
+ .dock button[aria-pressed=true]{background:none}
+ .dock button{font-size:12px;min-height:48px;gap:1px}
+ .dock button svg{width:19px;height:19px}
+}
+@media(max-width:365px){
+ .bar .home{font-size:12px;gap:5px}
+ .bar>button{width:35px}
+ #schedule,#news,#related-links{padding-inline:10px}
+ #lessons li,#lessons li:nth-child(odd){gap:7px}
+ .lesson-state{font-size:11px}
+ .subject{font-size:16px}
+ .heading{gap:5px}
+ #forecast span{max-width:108px}
+}
+@keyframes light{from{opacity:.32}to{opacity:.9}}
+@keyframes arrival{from{opacity:0;transform:translate(var(--dx,0px),var(--dy,4px))}}
+@keyframes out{to{opacity:0;transform:translateY(-4px)}}
+@keyframes glow{from{box-shadow:inset 3px 0 var(--teal),inset 0 0 0 80px var(--tint)}}
+@keyframes reveal{from{opacity:.4}to{opacity:1}}
+.hero canvas{animation:reveal .6s var(--ease)}
+#lessons .empty{font-size:14px}
+#lessons li:not(.current-period).just-started{animation:none}
+#lessons li:has(.revision[open]){align-items:flex-start}
+#lessons li:has(.revision[open]) .period{line-height:28px}
+#lessons.first-day{animation:arrival .24s var(--ease)}
+#lessons.forward{--dx:12px;--dy:0px;animation:arrival .22s var(--ease)}
+#lessons.backward{--dx:-12px;--dy:0px;animation:arrival .22s var(--ease)}
+#lessons .just-started{animation:glow .45s var(--ease)}
+#lessons .revised{animation:glow .9s var(--ease)}
+.revised .subject{animation:arrival .22s .12s var(--ease) backwards}
+dialog[open]{--dy:16px;animation:arrival .28s var(--ease)}
+#colors:popover-open,details[open]>*:not(summary){animation:arrival .18s var(--ease)}
+html.gradual-sky:has(body[data-animation=off]){transition:none}
+body[data-animation=off] .hero::before,body[data-animation=off] .hero canvas{animation:none}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important;transition:none!important}
+ .old-subject{display:none}
+}

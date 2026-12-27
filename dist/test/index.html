@@ -22,20 +22,24 @@ window.testAppearance=(()=>{
  const key='toriw-test-appearance-v1';
  const root=document.documentElement;
  function restore(){
+  root.dataset.color='iris';
+  root.dataset.mode='auto';
   try{
    const saved=localStorage.getItem(key);
    const {color,mode}=saved?JSON.parse(saved):{
     color:localStorage.getItem('palette'),mode:localStorage.getItem('theme')
    };
-   root.dataset.color=['wine','navy','green'].includes(color)?color:'green';
-   root.classList.toggle('dark',mode==='dark');
+   root.dataset.color=['wine','navy','green','iris'].includes(color)?color:'iris';
+   root.dataset.mode=['dark','light'].includes(mode)?mode:'auto';
+   const hour=(new Date().getUTCHours()+9)%24;
+   root.classList.toggle('dark',mode==='dark'||(root.dataset.mode==='auto'&&(hour<7||hour>=17)));
    if(!saved&&(color||mode))save();
   }catch{}
  }
  function save(){
   try{
    localStorage.setItem(key,JSON.stringify({
-    color:root.dataset.color,mode:root.classList.contains('dark')?'dark':'light'
+    color:root.dataset.color,mode:root.dataset.mode
    }));
   }catch{}
  }
@@ -44,8 +48,10 @@ window.testAppearance=(()=>{
 })();
 </script>
 <link rel="preload" as="style" href="style.css">
-<script type="module" src="app.js"></script>
-<script type="module" src="view.js"></script>
+<link rel="preload" as="style" href="portal.css?v=24">
+<link rel="modulepreload" href="portal.js?v=24">
+<script type="module" src="app.js?v=24"></script>
+<script type="module" src="view.js?v=24"></script>
 <link rel="preload" as="style" href="../assets/styles/daybook.css">
 </head>
 <body data-sheet-id="1H4x9oAtptNot0MAiy-uahZb0Cp6czbAjat3g28bqP98" data-sheet-url="https://docs.google.com/spreadsheets/d/1H4x9oAtptNot0MAiy-uahZb0Cp6czbAjat3g28bqP98/edit" data-snapshot="../data/2-3.json" data-tab="schedule">
@@ -62,12 +68,16 @@ window.testAppearance=(()=>{
 </script>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="../assets/styles/daybook.css">
+<link rel="stylesheet" href="portal.css?v=24">
 <header><div class="bar">
 <a href="https://kentarourus.github.io/toriw_zikanwari_bot/" class="home"><i data-icon="grid"></i>クラス一覧</a>
 <span id="sync" role="status"></span>
 <button id="refresh" aria-label="更新"><i data-icon="refresh"></i></button>
 <button id="palette" popovertarget="colors" aria-label="配色と書体を選ぶ"><i data-icon="palette"></i></button>
-<div id="colors" popover aria-label="配色と書体"><strong>配色</strong>
+<div id="colors" popover aria-label="配色と書体"><strong>明るさ</strong>
+ <div class="modes"><button data-mode="auto">時間帯連動</button><button data-mode="light">昼</button><button data-mode="dark">夜</button></div>
+ <strong>配色</strong>
+ <button data-color="iris">青紫</button>
  <button data-color="green">深緑</button>
  <button data-color="wine">臙脂</button>
  <button data-color="navy">明るめの紺</button>

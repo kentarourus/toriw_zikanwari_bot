@@ -80,13 +80,45 @@ function rainLayer(width,storm,night){
   ctx.restore();
  };
 }
+// Coordinates match the existing 240 × 116 school landscape.
+function ambience(ctx,t,{sky,phase,season},width,leaves){
+ ctx.save();
+ const left=240-width;
+ if(sky==='sun'&&phase==='night'){
+  for(let i=0;i<22;i++){
+   const x=left+width*((i*.618+0.08)%1),y=3+i*17%33;
+   if(x>195&&x<221)continue;
+   ctx.globalAlpha=.48+.37*Math.sin(t*2*Math.PI/(4+i%9)+i*5);
+   ctx.fillStyle='#e4e7ff';
+   ctx.beginPath();ctx.arc(x,y,.45+i%3*.18,0,Math.PI*2);ctx.fill();
+  }
+ }else if(sky==='sun'||sky==='fog'||sky==='storm'){
+  const x=120+Math.sin(t*2*Math.PI/46)*74,y=sky==='fog'?74:20;
+  const g=ctx.createRadialGradient(x,y,0,x,y,96);
+  g.addColorStop(0,sky==='fog'?'#eef6ffab':sky==='storm'?'#c4ccff45':'#ffe9b767');
+  g.addColorStop(1,'transparent');
+  ctx.globalAlpha=.75+.25*Math.sin(t*.45);
+  ctx.fillStyle=g;ctx.fillRect(left,0,width,116);
+ }
+ if(leaves){
+  ctx.fillStyle=season==='spring'?'#ffd2df':'#f0a052';
+  ctx.globalAlpha=phase==='night' ? .55 : .86;
+  for(let i=0;i<9;i++){
+   const p=(i*.397+t/(11+i))%1;
+   const x=240-((i*.618+p*.18)%1)*width+Math.sin(p*10+i)*5;
+   ctx.beginPath();ctx.ellipse(x,130*p-8,1.65,.78,i+t*.92,0,Math.PI*2);ctx.fill();
+  }
+ }
+ ctx.restore();
+}
 function draw(){
  cancelAnimationFrame(timer);
+ const scene=conditions();
+ syncLight(scene);
  if(document.hidden)return;
  const preview=document.querySelector('#weather').open;
  if(!visible&&!preview)return;
  if(!canvas.clientWidth||!canvas.clientHeight)return;
- const scene=conditions();
  sample.setAttribute('title',scene.phase==='night'&&scene.sky==='sun'?constellations[scene.season].name:'');
  const caption=document.getElementById('star-name');
  if(caption)caption.textContent=sample.title?'季節の星座　'+sample.title:'';
@@ -100,16 +132,19 @@ function draw(){
  const {sky,phase}=scene;
  const snow=sky==='snow',rain=sky==='rain'||sky==='storm',cloud=sky==='cloud';
  const rainfall=rain&&rainLayer(base.width*116/base.height,sky==='storm',phase==='night');
+ const leaves=['spring','autumn'].includes(scene.season)&&!snow&&!rain;
+ const animated=snow||rain||cloud||leaves||sky==='fog'||sky==='sun';
  let last=-Infinity;
  function frame(now=performance.now()){
-  if(document.body.dataset.animation!=='off'&&!motion.matches&&(snow||rain||cloud))timer=requestAnimationFrame(frame);
-  if(now-last<(rain?30:60))return;
+  if(document.body.dataset.animation!=='off'&&!motion.matches&&animated)timer=requestAnimationFrame(frame);
+  if(now-last<(rain?30:snow||leaves||cloud?60:100))return;
   last=now;
-  const t=motion.matches?0:performance.now()/1000;
+  const t=motion.matches||document.body.dataset.animation==='off'?0:performance.now()/1000;
   ctx.setTransform(1,0,0,1,0,0);
   ctx.clearRect(0,0,base.width,base.height);ctx.drawImage(base,0,0);
   const u=base.height/116;
   ctx.setTransform(u,0,0,u,base.width-240*u,0);
+  ambience(ctx,t,scene,base.width/u,leaves);
   if(rain)rainfall(ctx,t);
   if(snow){
    for(let i=0;i<65;i++){
@@ -206,7 +241,7 @@ function paint(target,{phase,sky,season},preview){
  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
  // Text colors brighten in dark mode. Landscape shadows must stay dark.
  const dim=document.documentElement.classList.contains('dark');
- const accent=({wine:'#8d2545',navy:'#305b97'})[document.documentElement.dataset.color]||'#006b60';
+ const accent=({wine:'#8d2545',navy:'#305b97',iris:'#373784'})[document.documentElement.dataset.color]||'#006b60';
  const ink=night?'#071228':accent;
  const paper=night?'#697e99':'#f1f4ee';
  const mix=amount=>'color-mix(in srgb, '+ink+' '+amount+'%, '+paper+')';
@@ -364,6 +399,13 @@ function applyColor(name){
 palette.addEventListener('click',event=>{
  const button=event.target.closest('button');
  if(!button)return;
+ if(button.dataset.mode){
+  document.documentElement.dataset.mode=button.dataset.mode;
+  draw();
+  window.testAppearance.save();
+  palette.hidePopover();
+  return;
+ }
  if(button.dataset.font){
   setType(button.dataset.font);
   try{localStorage.setItem('toriw-test-type',button.dataset.font)}catch{}
@@ -374,16 +416,28 @@ palette.addEventListener('click',event=>{
  window.testAppearance.save();
  palette.hidePopover();
 });
-function applyTheme(dark){
- document.documentElement.classList.toggle('dark',dark);
+function syncLight({phase,sky}){
+ const root=document.documentElement;
+ const mode=root.dataset.mode||'auto';
+ const hour=(new Date().getUTCHours()+9)%24;
+ const tone=phase==='night'&&hour<5?'midnight':phase==='day'&&hour<11?'morning':phase;
+ const dark=mode==='dark'||(mode==='auto'&&phase!=='day');
+ const gradual=root.dataset.tone&&root.dataset.tone!==tone&&root.dataset.sky===sky&&
+  !document.getElementById('phase').value&&!document.getElementById('weather').open&&mode==='auto';
+ if(root.dataset.tone===tone&&root.dataset.sky===sky&&theme.dataset.mode===mode&&root.classList.contains('dark')===dark)return;
+ root.classList.toggle('gradual-sky',Boolean(gradual));
+ root.dataset.tone=tone;
+ root.dataset.sky=sky;
+ root.classList.toggle('dark',dark);
+ theme.dataset.mode=mode;
  icon(theme.querySelector('i'),dark?'sun':'moon');
  theme.setAttribute('aria-label',dark?'ライトモード':'ダークモード');
- draw();
+ for(const b of palette.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
 }
 function syncAppearance(){
  window.testAppearance.restore();
  applyColor(document.documentElement.dataset.color||'green');
- applyTheme(document.documentElement.classList.contains('dark'));
+
 }
 syncAppearance();
 window.addEventListener('storage',e=>{
@@ -392,7 +446,8 @@ window.addEventListener('storage',e=>{
 window.addEventListener('pageshow',e=>{if(e.persisted)syncAppearance()});
 theme.onclick=()=>{
  const dark=!document.documentElement.classList.contains('dark');
- applyTheme(dark);
+ document.documentElement.dataset.mode=dark?'dark':'light';
+ draw();
  window.testAppearance.save();
 };
 new ResizeObserver(draw).observe(canvas);

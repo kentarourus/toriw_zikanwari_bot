@@ -1,3 +1,4 @@
+import {decorateDay,compareLessons} from './portal.js?v=24';
 import {setup} from '../assets/js/schedule-ui.js';
 import {mark} from './usage.js';
 import {parseDays} from './timetable-dates.js?v=3';
@@ -33,6 +34,7 @@ const subject=el('span',name||'未登録','subject');
 if(notes.length)subject.append(el('small',notes.join('\n')));applyChangeColor(subject,style,legend);const details=el('div',undefined,'lesson-detail');details.append(subject);for(const entry of labelsFor(style,legend)){const label=el('span',entry.label,'change-label');applyColor(label,entry);details.append(label);}item.append(el('span',`${l.period}限`,'period'),details);$('lessons').append(item);}}
 
 book.highlight();
+decorateDay(chosen);
 const notices=data.sheets['連絡']??[];
 const plan=$('plan');
 const stamp=cell(notices,0,1).match(/(\d{4})年(\d+)月(\d+)日/);
@@ -152,6 +154,10 @@ async function refresh() {
   const next=module.readWorkbook(await response.arrayBuffer());
   if(!validSnapshot(next))throw new Error('invalid timetable');
   awaitingLive=false;
+  // Compare only successful updates against a previous copy of the same day.
+  let prior=data;
+  try{prior=newestValidSnapshot([prior,JSON.parse(localStorage.getItem(cacheKey))])}catch{}
+  if(prior)compareLessons(prior,next);
   data=next;
   try{localStorage.setItem(cacheKey,JSON.stringify(next));}catch{}
   render();
