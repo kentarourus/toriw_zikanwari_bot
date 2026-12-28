@@ -29,6 +29,12 @@
   sheets:{時間割:rows,連絡:notices},capturedAt:new Date().toISOString(),
   links:{連絡:{}},formats:{時間割:{C15:changed,E8:changed}}
  };
+ // Make the refresh interaction comparable even when the school is on holiday.
+ document.addEventListener('click',event=>{
+  if(!event.target.closest('#refresh:not([aria-disabled="true"]):enabled'))return;
+  rows[7][4]=rows[7][4]==='公共'?'英語\n第2教室':'公共';
+  sample.capturedAt=new Date().toISOString();
+ },true);
  const weather={
   current:{weather_code:0,temperature_2m:9},
   hourly:{time:['11','16','17','18'].map(h=>'2026-12-23T'+h+':00'),
@@ -38,6 +44,7 @@
   const key=String(url);
   if(key.includes('open-meteo.com'))return Response.json(weather);
   if(key.includes('history-'))return Response.json([]);
+  if(key.includes('/export'))await new Promise(resolve=>setTimeout(resolve,260));
   if(key.includes('/export')||key.includes('2-3.json'))return Response.json(sample);
   return new Response(null,{status:404});
  };
@@ -51,6 +58,10 @@
   });
   Object.defineProperty(window,key,{value:storage});
  }
+ const path=new URL('../data/history-2-3.json',document.baseURI).pathname;
+ localStorage.setItem('test:v2:book:'+path+':prefs',JSON.stringify({
+  calendar:{'2026-12-23':'classes'},normal:[['08:00','09:00'],['09:10','10:00'],['10:10','11:00']]
+ }));
  delete Navigator.prototype.serviceWorker;
  document.addEventListener('click',event=>{
   const a=event.target.closest('a');
