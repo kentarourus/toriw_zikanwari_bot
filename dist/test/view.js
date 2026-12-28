@@ -1,3 +1,4 @@
+import {drawMoon} from '../assets/js/moon.js';
 import {navigation} from '../assets/js/navigation.js';
 import {switched} from '../assets/js/usage.js';
 const icons={
@@ -171,34 +172,6 @@ document.addEventListener('scenerychange',draw);
 motion.addEventListener('change',draw);
 new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;draw()}).observe(canvas);
 document.addEventListener('visibilitychange',draw);
-// Approximate geocentric Moon–Sun elongation, days from J2000.
-function moonAngle(ms){
- const d=ms/86400000-10957.5;
- const rad=Math.PI/180;
- const D=(297.8502+12.19074912*d)*rad;
- const M=(357.5291+.98560028*d)*rad;
- const L=(134.9634+13.06499295*d)*rad;
- const F=(93.2721+13.22935024*d)*rad;
- return D+rad*(6.289*Math.sin(L)+1.274*Math.sin(2*D-L)+.658*Math.sin(2*D)
-  +.214*Math.sin(2*L)-2.101*Math.sin(M)-.114*Math.sin(2*F)
-  +.059*Math.sin(2*D-2*L)+.057*Math.sin(2*D-M-L));
-}
-function moon(ctx,x,y,r,angle){
- const k=Math.cos(angle);
- ctx.save();
- ctx.translate(x,y);
- ctx.scale(Math.sin(angle)<0?-r:r,r);
- ctx.fillStyle='#fff6cc';
- ctx.beginPath();
- ctx.arc(0,0,1,-Math.PI/2,Math.PI/2);
- // Project the terminator onto the disk without painting over the sky.
- for(let i=48;i>=0;i--){
-  const a=Math.PI*(i/48-.5);
-  ctx.lineTo(k*Math.cos(a),Math.sin(a));
- }
- ctx.closePath();ctx.fill();
- ctx.restore();
-}
 // Compact seasonal figures, not a time-dependent sky map.
 // Coordinates in the header artwork, with relative brightness and optional tint.
 const constellations={
@@ -275,7 +248,7 @@ function paint(target,{phase,sky,season},preview){
   const cy=night?22:phase==='day'?24:40;
   if(night){
    oval(208,cy,10,10,gradient);
-   moon(c,208,cy,10,moonAngle(Date.now()));
+   drawMoon(c,208,cy,10,Date.now());
   }else{
    oval(208,cy,17,17,'#fff2b535');
    oval(208,cy,12,12,'#ffdb87');
