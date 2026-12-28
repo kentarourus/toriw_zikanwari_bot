@@ -1,7 +1,7 @@
 /* Test page only. Keep the timetable's sheet colours and existing font selector. */
 :root {
  --ease:cubic-bezier(.2,.8,.2,1);
- --spectrum:linear-gradient(98deg,#425cff 0%,#955fea 34%,#da6093 62%,#ff9859 85%,#eed478);
+
  --accent:#4246ba;--bright:#acadff;--fill:#4245c8;
  --sky-glow:#9abcf6;--haze:#d5b9f2;
  --page-day:#f6f7fc;--page-night:#0c0d22;--day-text:#182039;--day-muted:#515c75;
@@ -102,7 +102,7 @@ h1 span{font-weight:650;font-size:.46em}
 #lessons li.current-period{background:var(--tint);box-shadow:inset 3px 0 var(--teal);overflow:hidden}
 #lessons .current-period::after{
  content:'';position:absolute;bottom:0;left:0;height:3px;width:100%;
- background:var(--spectrum);transform-origin:left;transform:scaleX(var(--progress,0));transition:transform .45s var(--ease)
+ background:var(--teal);transform-origin:left;transform:scaleX(var(--progress,0));transition:transform .45s var(--ease)
 }
 .period,#sync,.lesson-state{font-variant-numeric:tabular-nums}
 .period{font-size:14px;font-weight:550;min-width:2.2em}
@@ -110,10 +110,8 @@ h1 span{font-weight:650;font-size:.46em}
 .lesson-detail{min-width:0;overflow-wrap:anywhere;position:relative}
 .subject{font-size:19px;font-weight:650;line-height:1.48}
 .subject small{font-size:14px;color:var(--muted)}
-.subject[style] small{color:inherit}
-.subject[style*="color:"]:not([style*="background-color"]),.change-label[style*="color:"]:not([style*="background-color"]){background:#fff}
-.subject[style*="background-color"],.change-label[style*="background-color"]{color:#192134}
-.subject[style]{border-radius:4px;padding:0 4px}
+.change-label[style*="color:"]:not([style*="background-color"]){background:#fff}
+.change-label[style*="background-color"]{color:#192134}
 .ended .subject:not([style]),.blank .subject,.empty{color:var(--muted)}
 .lesson-state{font-size:12px;font-weight:600}
 #lessons li:not(.current-period) .lesson-state::before{content:"";display:inline-block;border-radius:50%;width:6px;height:6px;background:currentColor;margin-right:6px;vertical-align:2px}
@@ -121,7 +119,6 @@ h1 span{font-weight:650;font-size:.46em}
 .revision[open]{width:100%}
 .revision[open] summary{width:max-content}
 .revision span{display:block;font-size:13px;color:var(--muted);white-space:pre-line}
-.old-subject{position:absolute;inset:0;overflow:hidden;pointer-events:none;animation:out .16s both}
 .notice-block:last-child,#related-links a:last-child{border:0;padding-bottom:4px}
 .notice-block p,#related-links a{line-height:1.7}
 #related-links a{gap:12px}
@@ -197,7 +194,6 @@ h1 span{font-weight:650;font-size:.46em}
  #forecast span{max-width:108px}
 }
 @keyframes arrival{from{opacity:0;transform:translate(var(--dx,0px),var(--dy,4px))}}
-@keyframes out{to{opacity:0;transform:translateY(-4px)}}
 @keyframes glow{from{box-shadow:inset 3px 0 var(--teal),inset 0 0 0 80px var(--tint)}}
 @keyframes reveal{from{opacity:.4}to{opacity:1}}
 .hero canvas{animation:reveal .6s var(--ease)}
@@ -209,8 +205,18 @@ h1 span{font-weight:650;font-size:.46em}
 #lessons.forward{--dx:8px;--dy:0px;animation:arrival .18s var(--ease)}
 #lessons.backward{--dx:-8px;--dy:0px;animation:arrival .18s var(--ease)}
 #lessons .just-started{animation:glow .45s var(--ease)}
-#lessons .revised{animation:glow .9s var(--ease)}
-.revised .subject{animation:arrival .22s .12s var(--ease) backwards}
+@keyframes changed{from{box-shadow:inset 3px 0 var(--teal)}}
+@keyframes reason{from{box-shadow:0 0 0 3px var(--teal)}}
+#lessons .revised:not(.current-period){animation:changed .6s ease-out}
+#lessons .revised.current-period .revision summary{animation:reason .6s ease-out}
+#lessons .revision summary{display:flex;align-items:center;flex-wrap:wrap;min-height:34px;max-width:100%;color:var(--teal)}
+#lessons .revision .change-label{font-size:12px;color:inherit}
+#lessons .revision .change-label[style*="background-color"]{color:#192134}
+#colors{width:min(364px,calc(100vw - 24px));right:max(12px,calc(50% - 500px))}
+#colors button[data-font]{height:auto;min-height:48px;flex-wrap:wrap;gap:2px 8px;padding:6px 9px;text-align:left;font-size:13px}
+#colors .type-sample{font-size:16px;color:var(--ink);white-space:nowrap}
+#colors .type-sample small{font-size:12px;color:var(--muted)}
+@media(max-width:345px){#colors .type-sample{order:3;width:100%}}
 dialog[open]{--dy:16px;animation:arrival .28s var(--ease)}
 #colors:popover-open,details[open]>*:not(summary){animation:arrival .18s var(--ease)}
 html.gradual-sky:has(body[data-animation=off]){transition:none}
@@ -218,7 +224,6 @@ body[data-animation=off] .hero::before,body[data-animation=off] .hero canvas{ani
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation:none!important;transition:none!important}
  button:active,#related-links a:active{transform:none}
- .old-subject{display:none}
 }
 
 .day-context,.source-note{font-size:13px;color:var(--muted);line-height:1.65;overflow-wrap:anywhere}

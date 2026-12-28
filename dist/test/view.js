@@ -442,6 +442,27 @@ theme.onclick=()=>{
 };
 new ResizeObserver(draw).observe(canvas);
 const types={A:'Zen Old Mincho',B:'Shippori Mincho',C:'Zen Kaku Gothic New',D:'Klee One',E:'Kaisei Tokumin'};
+for(const button of palette.querySelectorAll('[data-font]')){
+ const sample=document.createElement('span');
+ sample.className='type-sample';
+ sample.setAttribute('aria-hidden','true');
+ sample.innerHTML='数学Ⅱ <small>教室変更</small>';
+ const font=types[button.dataset.font];
+ if(font){
+  sample.style.fontFamily='"'+font+'",sans-serif';
+ }
+ button.append(sample);
+}
+palette.addEventListener('toggle',()=>{
+ if(!palette.matches(':popover-open'))return;
+ for(const [code,font] of Object.entries(types)){
+  if(document.getElementById('font-'+code))continue;
+  const link=document.createElement('link');
+  link.rel='stylesheet';link.fetchPriority='low';
+  link.href='https://fonts.googleapis.com/css2?family='+font.replaceAll(' ','+')+'&text='+encodeURIComponent('数学Ⅱ教室変更')+'&display=swap';
+  document.head.append(link);
+ }
+},{once:true});
 function setType(choice){
  const font=types[choice];
  if(font&&!document.getElementById('font-'+choice)){

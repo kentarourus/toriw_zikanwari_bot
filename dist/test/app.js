@@ -5,7 +5,7 @@ import {mark} from './usage.js';
 import {parseDays} from './timetable-dates.js?v=3';
 export {parseDays} from './timetable-dates.js?v=3';
 import {noticeItems} from './notices.js';
-import {labelsFor,applyColor,applyChangeColor} from './colors.js';
+import {labelsFor,applyColor} from './colors.js';
 const page=typeof document==='undefined'?{}:document.body.dataset;
 const SHEET_ID=page.sheetId??'1H4x9oAtptNot0MAiy-uahZb0Cp6czbAjat3g28bqP98';
 const SNAPSHOT=page.snapshot??'data/2-3.json';
@@ -53,7 +53,7 @@ if(chosen.kind==='off'||chosen.kind==='event'){
 if(!entries.length)$('lessons').append(el('li','この日の授業はシートに登録されていません。','empty'));
 else{const last=chosen.lessons.findLastIndex(l=>l.subject);const legend=chosen.legend;for(const l of chosen.lessons.slice(0,last+1)){const item=el('li',undefined,l.subject?'':'blank');const style=l.style;const [name,...notes]=l.subject.split(/\r?\n/);
 const subject=el('span',name||'未登録','subject');
-if(notes.length)subject.append(el('small',notes.join('\n')));applyChangeColor(subject,style,legend);const details=el('div',undefined,'lesson-detail');details.append(subject);for(const entry of labelsFor(style,legend)){const label=el('span',entry.label,'change-label');applyColor(label,entry);details.append(label);}item.append(el('span',`${l.period}限`,'period'),details);$('lessons').append(item);}}
+if(notes.length)subject.append(el('small',notes.join('\n')));const details=el('div',undefined,'lesson-detail');details.append(subject);for(const entry of labelsFor(style,legend)){const label=el('span',entry.label,'change-label');applyColor(label,entry);details.append(label);}item.append(el('span',`${l.period}限`,'period'),details);$('lessons').append(item);}}
 
 book.highlight();
 decorateDay(chosen);

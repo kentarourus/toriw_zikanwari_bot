@@ -89,20 +89,14 @@ export function decorateDay(day){
   const panel=document.createElement('details');
   panel.className='revision';
   const tag=document.createElement('summary');
-  tag.textContent='変更';
+  const labels=row.querySelectorAll('.change-label');
+  if(labels.length)tag.append(...labels);
+  else tag.textContent='変更';
   const prior=document.createElement('span');
   prior.textContent='変更前　'+(change.was||'未登録');
   panel.append(tag,prior);row.querySelector('.lesson-detail').append(panel);
   if(change.fresh){
    row.classList.add('revised');
-   const subject=row.querySelector('.subject');
-   if(subject&&change.was){
-    const ghost=document.createElement('span');
-    ghost.className='old-subject';ghost.setAttribute('aria-hidden','true');
-    ghost.textContent=change.was;
-    subject.before(ghost);
-    setTimeout(()=>ghost.remove(),360);
-   }
    change.fresh=false;
   }
  }
