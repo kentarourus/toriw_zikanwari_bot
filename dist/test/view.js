@@ -17,6 +17,16 @@ function icon(node,name){
  node.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[name]+'"/></svg>';
 }
 for(const node of document.querySelectorAll('[data-icon]'))icon(node,node.dataset.icon);
+for(const button of document.querySelectorAll('.bar>button')){
+ let stop;
+ function ink(){
+  clearTimeout(stop);
+  button.classList.add('inking');
+  stop=setTimeout(()=>button.classList.remove('inking'),180);
+ }
+ button.addEventListener('pointerdown',ink);
+ button.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')ink()});
+}
 const buttons=[...document.querySelectorAll('.dock button')];
 const switchTab=navigation(switched);
 for(const button of buttons)button.onclick=e=>{if(skipClick&&e.detail)return;switchTab(button.dataset.target)};

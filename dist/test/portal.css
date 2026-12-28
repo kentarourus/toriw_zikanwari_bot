@@ -26,25 +26,24 @@
  --teal:var(--accent);--active:var(--fill);
  --line:color-mix(in srgb,var(--ink) 13%,transparent);--solid:color-mix(in srgb,var(--paper) 45%,white);
  --stripe:color-mix(in srgb,var(--teal) 5%,transparent);--tint:color-mix(in srgb,var(--teal) 12%,transparent);
- --glow-strength:20%;
 }
 :root.dark[data-color][data-mode]{
  --paper:color-mix(in srgb,var(--page-night) 64%,var(--base-dark,var(--page-night)));
  --ink:var(--night-text);--muted:var(--night-muted);
  --teal:var(--bright);--line:#ffffff16;--solid:color-mix(in srgb,var(--paper) 93%,white);
  --stripe:#ffffff0c;--tint:color-mix(in srgb,var(--teal) 15%,transparent);
- --glow-strength:22%;
 }
 @property --sky-glow {syntax:"<color>";inherits:true;initial-value:#9abcf6}
-:root{transition:--sky-glow .6s var(--ease)}
-:root.gradual-sky{transition:--sky-glow 180s linear}
-body{isolation:isolate;transition:background-color .6s var(--ease),color .6s var(--ease)}
-body::before,body::after{
- content:'';position:fixed;inset:0;pointer-events:none;z-index:-1;
- background:radial-gradient(ellipse 65% 42% at 85% 0%,color-mix(in srgb,var(--sky-glow) var(--glow-strength),transparent),transparent);
+:root{transition:--sky-glow .22s var(--ease)}
+body{isolation:isolate;transition:background-color .22s var(--ease),color .22s var(--ease)}
+.bar>button{position:relative}
+.bar>button::after{
+ content:'';position:absolute;bottom:4px;left:calc(50% - 12px);width:24px;height:4px;
+ border-top:2px solid var(--teal);border-radius:50%;transform:rotate(-4deg);
+ opacity:0;transition:opacity .28s ease;pointer-events:none
 }
-body::after{background:radial-gradient(ellipse 70% 42% at 0% 12%,color-mix(in srgb,var(--haze) 10%,transparent),transparent)}
-.dark body::after{opacity:.45}
+.bar>button:is(:active,.inking)::after{opacity:1;animation:ink .18s var(--ease)}
+@keyframes ink{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 header{border-color:var(--line)}
 .bar{min-height:60px}
 .bar button,#gear,#days button,#colors button,.dock button,#related-links a{
@@ -60,7 +59,7 @@ button:active,#related-links a:active{transform:scale(.97);transition-duration:8
 .hero::before{
  content:'';position:absolute;inset:0;pointer-events:none;
  background:radial-gradient(ellipse at 43% 0%,color-mix(in srgb,var(--sky-glow) 35%,transparent),transparent 62%);
- animation:light 14s ease-in-out infinite alternate;
+ opacity:.32;
 }
 .school{font-size:14px;font-weight:600;letter-spacing:.16em}
 h1{font-size:60px;font-weight:700;letter-spacing:-.04em;margin:1px 0 4px}
@@ -181,7 +180,6 @@ h1 span{font-weight:650;font-size:.46em}
  .heading{gap:5px}
  #forecast span{max-width:108px}
 }
-@keyframes light{from{opacity:.32}to{opacity:.9}}
 @keyframes arrival{from{opacity:0;transform:translate(var(--dx,0px),var(--dy,4px))}}
 @keyframes out{to{opacity:0;transform:translateY(-4px)}}
 @keyframes glow{from{box-shadow:inset 3px 0 var(--teal),inset 0 0 0 80px var(--tint)}}
@@ -203,6 +201,7 @@ html.gradual-sky:has(body[data-animation=off]){transition:none}
 body[data-animation=off] .hero::before,body[data-animation=off] .hero canvas{animation:none}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation:none!important;transition:none!important}
+ button:active,#related-links a:active{transform:none}
  .old-subject{display:none}
 }
 
