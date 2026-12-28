@@ -28,7 +28,14 @@ for(const button of document.querySelectorAll('.bar>button')){
  button.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')ink()});
 }
 const buttons=[...document.querySelectorAll('.dock button')];
-const switchTab=navigation(switched);
+const navigate=navigation(switched);
+let arrival;
+function switchTab(id,swipe=false){
+ navigate(id,swipe);
+ arrival?.cancel();
+ const heading=document.querySelector('#'+id+' .heading');
+ if(heading&&!motion.matches)arrival=heading.animate([{backgroundColor:'var(--tint)'},{backgroundColor:'transparent'}],{duration:500,delay:100,fill:'backwards'});
+}
 for(const button of buttons)button.onclick=e=>{if(skipClick&&e.detail)return;switchTab(button.dataset.target)};
 const dock=document.querySelector('.dock');
 let startX=null,skipClick=false;
@@ -42,9 +49,9 @@ dock.onpointerup=event=>{
  startX=null;
  if(Math.abs(dx)<24)return;
  skipClick=true;
- const bounds=dock.getBoundingClientRect();
- const index=Math.floor((event.clientX-bounds.left)*buttons.length/bounds.width);
- switchTab(buttons[Math.max(0,Math.min(index,buttons.length-1))].dataset.target,true);
+ const distance=b=>{const r=b.getBoundingClientRect();return Math.abs(event.clientX-(r.left+r.right)/2)};
+ const closest=buttons.reduce((a,b)=>distance(a)<distance(b)?a:b);
+ switchTab(closest.dataset.target,true);
 };
 document.querySelector('#plan').onclick=()=>switchTab('news');
 const theme=document.querySelector('#theme');

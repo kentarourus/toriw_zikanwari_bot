@@ -53,6 +53,15 @@ function showTime(list){
  }
  activeKey=active;
 }
+export function transitionDay(day){
+ const list=document.getElementById('lessons');
+ if(list.dataset.day!==day.key){
+  list.classList.remove('forward','backward','first-day');
+  void list.offsetWidth;
+  list.classList.add(!list.dataset.day?'first-day':list.dataset.day<day.key?'forward':'backward');
+  list.dataset.day=day.key;
+ }
+}
 export function decorateDay(day){
  const list=document.getElementById('lessons');
  if(!observed){
@@ -61,12 +70,6 @@ export function decorateDay(day){
    if(records.some(r=>r.target===list||r.target.tagName==='LI'))showTime(list);
   }).observe(list,{childList:true,subtree:true});
   observed=true;
- }
- if(list.dataset.day!==day.key){
-  list.classList.remove('forward','backward','first-day');
-  void list.offsetWidth;
-  list.classList.add(!list.dataset.day?'first-day':list.dataset.day<day.key?'forward':'backward');
-  list.dataset.day=day.key;
  }
  selectedKey=day.kind==='classes'?day.key:null;
  for(const lesson of day.lessons){

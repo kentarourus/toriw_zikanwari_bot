@@ -80,7 +80,18 @@ h1 span{font-weight:650;font-size:.46em}
 #week:not(:empty){border-radius:6px;padding:2px 8px;overflow-wrap:anywhere}
 #days button{border-radius:11px;border:1px solid transparent;font-variant-numeric:tabular-nums}
 #days button strong{font-size:26px;font-weight:700;line-height:1.1;letter-spacing:-.035em;background:transparent}
-#days button[aria-pressed=true]{background:linear-gradient(135deg,var(--active),color-mix(in srgb,var(--active) 84%,var(--accent)));border-color:#ffffff26}
+#days{position:relative;isolation:isolate;scroll-snap-type:none;overflow-anchor:none}
+#days:not(:empty)::before{content:'';position:absolute;inset:0 auto 0 0;width:calc((100% - 15px)/4);border-radius:11px;background:var(--active);transform:translateX(var(--day-left,0));transition:transform .16s var(--ease);pointer-events:none;z-index:-1}
+#days button[aria-pressed=true],#days button[aria-pressed=true]:hover{background:transparent;border-color:transparent}
+.heading{border-radius:9px}
+#lessons .day-summary{display:block;text-align:left;background:var(--tint);color:var(--ink)}
+.day-summary strong{margin-right:12px}
+.day-summary details{font-size:14px;color:var(--muted);margin-top:6px}
+#lessons .day-summary summary{justify-content:flex-start;gap:6px}
+#notice-content>.no-notices{color:var(--muted);font-size:14px;margin:10px 0}
+#plan.vacation{display:flex}
+.day-summary .schedule-entry{white-space:pre-line}
+#days button:active{transform:none}
 #days [aria-pressed=true] strong{background:none}
 #days button.is-today:not([aria-pressed=true]){background:var(--tint);box-shadow:none;border-color:color-mix(in srgb,var(--teal) 38%,transparent)}
 .day-strip{margin-bottom:14px}
@@ -195,8 +206,8 @@ h1 span{font-weight:650;font-size:.46em}
 #lessons li:has(.revision[open]){align-items:flex-start}
 #lessons li:has(.revision[open]) .period{line-height:28px}
 #lessons.first-day{animation:arrival .24s var(--ease)}
-#lessons.forward{--dx:12px;--dy:0px;animation:arrival .22s var(--ease)}
-#lessons.backward{--dx:-12px;--dy:0px;animation:arrival .22s var(--ease)}
+#lessons.forward{--dx:8px;--dy:0px;animation:arrival .18s var(--ease)}
+#lessons.backward{--dx:-8px;--dy:0px;animation:arrival .18s var(--ease)}
 #lessons .just-started{animation:glow .45s var(--ease)}
 #lessons .revised{animation:glow .9s var(--ease)}
 .revised .subject{animation:arrival .22s .12s var(--ease) backwards}

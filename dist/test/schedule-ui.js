@@ -140,13 +140,19 @@ export function setup(render,mark=()=>{}){
   const next=visible[visible.indexOf(selected)+(x<0?1:-1)];
   if(next)pick(next.key);
  },{passive:true});
+ function positionMarker(button){
+  if(!button||!group.clientWidth)return;
+  const x=button.getBoundingClientRect().left-group.getBoundingClientRect().left+group.scrollLeft;
+  group.style.setProperty('--day-left',x+'px');
+ }
  function scrollToDay(){
   if(!group.clientWidth)return;
   const button=group.querySelector('[aria-pressed=true]');
   if(!button)return;
-  const i=visible.indexOf(selected);
-  const left=i>0&&selected.key>tokyoDateKey()?i-1:i;
-  group.scrollLeft=left*(button.offsetWidth+5);
+  const viewport=group.getBoundingClientRect(),rect=button.getBoundingClientRect();
+  const delta=Math.min(0,rect.left-viewport.left)+Math.max(0,rect.right-viewport.right);
+  if(Math.abs(delta)>.5)group.scrollLeft+=delta;
+  positionMarker(button);
   focusDay=false;
  }
  document.addEventListener('tabchange',()=>{if(focusDay)scrollToDay()});
@@ -169,35 +175,45 @@ export function setup(render,mark=()=>{}){
   $('candidate').onclick=candidate?()=>pick(candidate.key):null;
   $('candidate').textContent=candidate?'次の入力を見る（'+candidate.date+'）':'';
   $('day-status').textContent=[
-   day&&day.key>today?day.date+'（'+day.weekday+'）を表示中':'',
+   day&&day.key>today&&!['off','event'].includes(kind)?day.date+'（'+day.weekday+'）を表示中':'',
    pending?'次の授業日は未確認です':''
   ].filter(Boolean).join(' · ');
   if(!day){
    prev.disabled=next.disabled=true;
    $('selected-date').textContent='';
    focusDay=false;
-   group.replaceChildren();$('lessons').textContent='この期間の時間割を取得できません。更新してください。';
+   group.replaceChildren();group.style.removeProperty('--day-left');$('lessons').textContent='この期間の時間割を取得できません。更新してください。';
    $('past-note').textContent='';$('week').textContent='';$('count').textContent='';
    $('plan').hidden=true;selected=undefined;return null;
   }
   if(day.key!==selected?.key)focusDay=true;
   selected=day;
   prev.disabled=day===visible[0];next.disabled=day===visible.at(-1);
-  const old=group.scrollLeft;
-  group.replaceChildren();
-  for(const d of visible){
-   const b=document.createElement('button');
+  const old=new Map([...group.children].map(b=>[b.dataset.key,b]));
+  const anchor=group.querySelector('[aria-pressed=true]');
+  const before=anchor?.getBoundingClientRect().left;
+  const keys=new Set(visible.map(d=>d.key));
+  for(const [key,b] of old)if(!keys.has(key))b.remove();
+  visible.forEach((d,i)=>{
+   let b=old.get(d.key);
+   if(!b){
+    b=document.createElement('button');
+    b.dataset.key=d.key;
+    b.innerHTML='<span></span><strong></strong><span></span>';
+    b.onclick=()=>pick(b.dataset.key);
+   }
+   if(group.children[i]!==b)group.insertBefore(b,group.children[i]??null);
    b.classList.toggle('is-today',d.key===today);
    b.setAttribute('aria-label',d.date+' '+d.weekday+'曜日');
    b.setAttribute('aria-pressed',String(d===day));
-   if(d.key===today)b.setAttribute('aria-current','date');
-   const label=d.key===today?'今日':d.key===shift(today,1)?'明日':d.weekday+'曜日';
-   for(const [tag,text] of [['span',Number(d.key.slice(5,7))+'月'],['strong',Number(d.key.slice(8))],['span',label]]){
-    const part=document.createElement(tag);part.textContent=text;b.append(part);
-   }
-   b.onclick=()=>pick(d.key);group.append(b);
-  }
-  if(focusDay)scrollToDay();else group.scrollLeft=old;
+   if(d.key===today)b.setAttribute('aria-current','date');else b.removeAttribute('aria-current');
+   b.children[0].textContent=Number(d.key.slice(5,7))+'月';
+   b.children[1].textContent=Number(d.key.slice(8));
+   b.children[2].textContent=d.key===today?'今日':d.key===shift(today,1)?'明日':d.weekday+'曜日';
+  });
+  if(anchor?.isConnected)group.scrollLeft+=anchor.getBoundingClientRect().left-before;
+  else group.scrollLeft=group.querySelector('[aria-pressed=true]').offsetLeft;
+  if(focusDay)scrollToDay();else positionMarker(group.querySelector('[aria-pressed=true]'));
   $('past-note').textContent=day.key<today||!live.some(d=>d.key===day.key)?'保存した時間割 · '+day.date+'（'+day.weekday+'）':'';
   $('week').textContent=day.week;
   $('selected-date').textContent=day.date+'（'+day.weekday+'曜日）';
