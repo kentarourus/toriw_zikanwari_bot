@@ -1,7 +1,7 @@
-const CACHE = 'school-daybook-test-v28';
+const CACHE = 'school-daybook-test-v29';
 const APP_FILES = [
- '../assets/js/moon.js','../assets/js/navigation.js','../assets/js/usage.js','../assets/js/daybook.js','../assets/js/schedule-ui.js','../assets/js/timetable-dates.js?v=3','../assets/js/colors.js','../assets/styles/daybook.css','../data/history-2-3.json',
- './','./index.html','./style.css?v=25','./view.js?v=28','./portal.css?v=26','./portal.js?v=24','./weather.js','./usage.js','./app.js?v=24','./colors.js',
+ '../assets/js/constellations.js','../assets/js/moon.js','../assets/js/navigation.js','../assets/js/usage.js','../assets/js/daybook.js','../assets/js/schedule-ui.js','../assets/js/timetable-dates.js?v=3','../assets/js/colors.js','../assets/styles/daybook.css','../data/history-2-3.json',
+ './','./index.html','./style.css?v=25','./view.js?v=29','./portal.css?v=26','./portal.js?v=24','./weather.js','./usage.js','./app.js?v=24','./colors.js',
  './notices.js','./timetable-dates.js?v=3','./workbook.js?v=15','../data/2-3.json'
 ];
 

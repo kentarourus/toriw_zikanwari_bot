@@ -1,6 +1,6 @@
-const cacheName='school-daybook-25-v4';
+const cacheName='school-daybook-25-v5';
 const files=['./','./index.html','./manifest.webmanifest','../../assets/classroom/app.js','../../assets/classroom/style.css','../../assets/classroom/view.js','../../assets/classroom/weather.js',
- '../../assets/js/moon.js','../../assets/js/navigation.js','../../assets/js/usage.js','../../assets/js/daybook.js','../../assets/js/schedule-ui.js','../../assets/js/timetable-dates.js?v=3',
+ '../../assets/js/constellations.js','../../assets/js/moon.js','../../assets/js/navigation.js','../../assets/js/usage.js','../../assets/js/daybook.js','../../assets/js/schedule-ui.js','../../assets/js/timetable-dates.js?v=3',
  '../../assets/js/colors.js','../../assets/js/notices.js','../../assets/js/workbook.js?v=15',
  '../../assets/js/analytics.js','../../assets/js/pwa.js?v=21','../../assets/styles/install.css',
  '../../assets/styles/daybook.css','../../data/2-5.json','../../data/history-2-5.json'];
