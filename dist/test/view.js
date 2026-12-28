@@ -1,4 +1,4 @@
-import {constellations,drawStars} from '../assets/js/constellations.js';
+import {constellations,drawStars,starLayout} from '../assets/js/constellations.js';
 import {drawMoon} from '../assets/js/moon.js';
 import {navigation} from '../assets/js/navigation.js';
 import {switched} from '../assets/js/usage.js';
@@ -56,13 +56,16 @@ dock.onpointerup=event=>{
 document.querySelector('#plan').onclick=()=>switchTab('news');
 const theme=document.querySelector('#theme');
 const canvas=document.querySelector('canvas');
-import {conditions,startForecast} from './weather.js?v=30';
+import {conditions,startForecast} from './weather.js?v=33';
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
 const sample=document.querySelector('#sample');
 let timer;
 let visible=true;
 const canAnimate=()=>!motion.matches&&document.body.dataset.animation!=='off';
 let litAt=-Infinity;
+document.addEventListener('timetable-updating',()=>{
+ if(performance.now()-litAt<1500){litAt=-Infinity;draw()}
+});
 document.addEventListener('timetable-updated',()=>{
  if(!canAnimate()||!visible||document.hidden||document.querySelector('#weather').open)return;
  litAt=performance.now();
@@ -122,7 +125,7 @@ function rainLayer(width,storm,night){
  };
 }
 // Coordinates match the existing 240 × 116 school landscape.
-function ambience(ctx,t,{sky,phase,season},width,leaves,nearStars){
+function ambience(ctx,t,{sky,phase,season},width,nearStars){
  ctx.save();
  const left=240-width;
  if(sky==='sun'&&phase==='night'){
@@ -141,71 +144,138 @@ function ambience(ctx,t,{sky,phase,season},width,leaves,nearStars){
   ctx.globalAlpha=.75+.25*Math.sin(t*.45);
   ctx.fillStyle=g;ctx.fillRect(left,0,width,116);
  }
- if(leaves){
-  ctx.fillStyle=season==='spring'?'#ffd2df':'#f0a052';
-  ctx.globalAlpha=phase==='night' ? .55 : .86;
-  for(let i=0;i<9;i++){
-   const p=(i*.397+t/(11+i))%1;
-   const x=240-((i*.618+p*.18)%1)*width+Math.sin(p*10+i)*5;
-   ctx.beginPath();ctx.ellipse(x,130*p-8,1.65,.78,i+t*.92,0,Math.PI*2);ctx.fill();
+ ctx.restore();
+}
+function cloudBank(ctx,width,distance,night){
+ ctx.save();
+ ctx.fillStyle=night?'#758398bd':'#ffffffdb';
+ const span=width+50;
+ for(let i=0;i<3;i++){
+  const x=265-(i*span/3+distance)%span;
+  for(const [dx,y,r] of [[-11,12,12],[0,9,10],[10,12,9]]){
+   ctx.beginPath();ctx.ellipse(x+dx,y+6*(i%2),r,dx?3:6,0,0,Math.PI*2);ctx.fill();
   }
  }
  ctx.restore();
 }
+function playSeason(ctx,scene,progress,left,top){
+ ctx.save();
+ const width=240-left;
+ ctx.globalAlpha=Math.min(1,progress*8,(1-progress)*6);
+ if(scene.season==='summer'){
+  cloudBank(ctx,width,progress*width*.6,scene.phase==='night');
+  ctx.strokeStyle=scene.phase==='night'?'#bed7e8':'#273850';
+  for(let i=0;i<4;i++){
+   const x=left+progress*(width+58)-i*17,y=top+15+Math.sin(progress*7+i)*4;
+   const wing=3*Math.sin(progress*31+i);
+   ctx.beginPath();ctx.moveTo(x-5,y-wing);ctx.lineTo(x,y);ctx.lineTo(x+5,y-wing);ctx.stroke();
+  }
+ }else if(scene.season==='winter'){
+  const {stars}=starLayout(left,top,'winter');
+  ctx.lineWidth=.72;ctx.strokeStyle='#fff1bb';
+  const edges=[[0,1],[1,2],[2,5],[5,4],[4,3],[3,0],[3,7],[7,8],[8,5],[4,6]];
+  edges.forEach(([i,j],index)=>{
+   const k=Math.min(1,progress*13-index);
+   if(k<=0)return;
+   const [x,y]=stars[i],[a,b]=stars[j];
+   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(a-x)*k,y+(b-y)*k);ctx.stroke();
+  });
+ }else{
+  const spring=scene.season==='spring';
+  for(let i=0;i<12;i++){
+   const p=Math.min(1,Math.max(0,progress*1.35-i*.032));
+   const x=left+width*(.05+.81*(i*.618%1)+.1*p)+Math.sin(p*9+i)*8;
+   ctx.fillStyle=spring?(i%2?'#ffc2da':'#fff1f4'):(i%2?'#d5562b':'#f0a052');
+   ctx.beginPath();ctx.ellipse(x,top+(113-top)*p,2.7,1.3,p*10+i,0,Math.PI*2);ctx.fill();
+  }
+ }
+ ctx.restore();
+}
+let seasonAt=-Infinity;
+const sceneButton=document.getElementById('play-season');
+sceneButton.onclick=()=>{
+ if(canAnimate()){seasonAt=performance.now();draw()}
+};
+function copyCanvas(source){
+ const copy=document.createElement('canvas');
+ copy.width=source.width;copy.height=source.height;
+ copy.getContext('2d').drawImage(source,0,0);
+ return copy;
+}
 function draw(){
  cancelAnimationFrame(timer);
  const scene=conditions();
- syncLight(scene);
- if(document.hidden)return;
  const preview=document.querySelector('#weather').open;
- if(!visible&&!preview)return;
- if(!canvas.clientWidth||!canvas.clientHeight)return;
- sample.setAttribute('title',scene.phase==='night'&&scene.sky==='sun'?constellations[scene.season].name:'');
+ if(!preview)syncLight(scene);
+ if(document.hidden||(!visible&&!preview)||!canvas.clientWidth||!canvas.clientHeight)return;
+ const {sky,phase,season}=scene;
+ const stars=phase==='night'&&sky==='sun';
+ const winter=season==='winter';
+ sceneButton.disabled=!canAnimate()||(winter&&!stars);
+ sceneButton.title=stars?'季節の星座　'+constellations[season].name:'';
+ const hint=stars?sceneButton.title:winter?'冬は晴れた夜に星座を楽しめます':'';
  const caption=document.getElementById('star-name');
- if(caption)caption.textContent=sample.title?'季節の星座　'+sample.title:'';
+ caption.textContent=hint;
+ const action={spring:'桜を舞わせる',summer:'鳥を飛ばす',autumn:'紅葉を舞わせる',winter:'オリオン座を結ぶ'}[season];
+ sceneButton.setAttribute('aria-label',action);
+ document.getElementById('effect').textContent=sceneButton.disabled?'':'タップで'+action;
  const base=document.createElement('canvas');
- const nearStars=paint(base,scene,preview);
+ const {skyLayer,nearStars}=paint(base,scene,preview);
  const output=preview?sample:canvas;
+ const signature=[sky,phase,season].join('-');
+ const changing=output.dataset.scene&&output.dataset.scene!==signature;
+ if(changing||!preview||!canAnimate())seasonAt=-Infinity;
+ let from=changing&&canAnimate()?copyCanvas(output):null;
+ output.dataset.scene=signature;
  const ctx=output.getContext('2d');
  if(output.width!==base.width||output.height!==base.height){
   output.width=base.width;output.height=base.height;
  }
- const {sky,phase}=scene;
+ const unit=Math.min(base.width/225,base.height/116);
+ const width=base.width/unit,left=240-width,top=116-base.height/unit;
  const snow=sky==='snow',rain=sky==='rain'||sky==='storm',cloud=sky==='cloud';
- const rainfall=rain&&rainLayer(base.width*116/base.height,sky==='storm',phase==='night');
- const leaves=['spring','autumn'].includes(scene.season)&&!snow&&!rain;
- const animated=snow||rain||cloud||leaves||sky==='fog'||sky==='sun';
+ const rainfall=rain&&rainLayer(width,sky==='storm',phase==='night');
+ const animated=snow||rain||cloud||sky==='fog'||sky==='sun';
+ const started=performance.now();
  let last=-Infinity;
  function frame(now=performance.now()){
   const glowing=canAnimate()&&!preview&&now-litAt<1500;
-  if(canAnimate()&&(animated||glowing))timer=requestAnimationFrame(frame);
-  if(!glowing&&animated&&now-last<(rain?30:snow||leaves||cloud?60:100))return;
+  const fading=from&&now-started<320;
+  if(!fading)from=null;
+  const playing=preview&&canAnimate()&&now-seasonAt<3200;
+  if(canAnimate()&&(animated||glowing||fading||playing))timer=requestAnimationFrame(frame);
+  if(!glowing&&!playing&&!fading&&animated&&now-last<(rain?30:snow||cloud?60:100))return;
   last=now;
-  const t=motion.matches||document.body.dataset.animation==='off'?0:performance.now()/1000;
-  ctx.setTransform(1,0,0,1,0,0);
-  ctx.clearRect(0,0,base.width,base.height);ctx.drawImage(base,0,0);
+  const t=canAnimate()?now/1000:0;
+  const progress=Math.max(0,(now-seasonAt)/3200);
+  ctx.resetTransform();
+  ctx.drawImage(skyLayer,0,0);
+  ctx.setTransform(unit,0,0,unit,base.width-240*unit,base.height-116*unit);
+  ambience(ctx,t,scene,width,nearStars);
+  if(cloud)cloudBank(ctx,width,t*3,phase==='night');
+  if(playing&&(winter||season==='summer'))playSeason(ctx,scene,progress,left,top);
+  // Lay the opaque ridgeline and school over the moving sky.
+  ctx.resetTransform();
+  ctx.drawImage(base,0,0);
   if(glowing)reflect(ctx,now-litAt,phase==='night');
   const u=base.height/116;
   ctx.setTransform(u,0,0,u,base.width-240*u,0);
-  ambience(ctx,t,scene,base.width/u,leaves,nearStars);
   if(rain)rainfall(ctx,t);
   if(snow){
+   ctx.fillStyle='#fffffff0';
    for(let i=0;i<65;i++){
     const y=(i*43+t*(10+i%9))%127-6;
     const x=240-((i*.618034)%1)*(base.width/u)+Math.sin(i+t)*3;
-    ctx.fillStyle='#fffffff0';
-    ctx.beginPath();
-    ctx.ellipse(x,y,1+i%3*.26,1.3,.16,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(x,y,1+i%3*.26,1.3,.16,0,Math.PI*2);ctx.fill();
    }
   }
-  if(cloud){
-   ctx.fillStyle=phase==='night'?'#758398bd':'#ffffffdb';
-   for(let i=0;i<3;i++){
-    const x=245-(i*115+t*3)%320;
-    for(const [dx,y,r] of [[-11,12,12],[0,9,10],[10,12,9]]){
-     ctx.beginPath();ctx.ellipse(x+dx,y+6*(i%2),r,dx?3:6,0,0,Math.PI*2);ctx.fill();
-    }
-   }
+  if(playing&&(season==='spring'||season==='autumn')){
+   ctx.setTransform(unit,0,0,unit,base.width-240*unit,base.height-116*unit);
+   playSeason(ctx,scene,progress,left,top);
+  }
+  if(fading){
+   ctx.resetTransform();ctx.globalAlpha=1-(now-started)/320;
+   ctx.drawImage(from,0,0,base.width,base.height);ctx.globalAlpha=1;
   }
  }
  frame();
@@ -256,9 +326,7 @@ function paint(target,{phase,sky,season},preview){
  rect(left,116-height/unit,240-left,height/unit,gradient);
  let nearStars;
  if(night&&sky==='sun'){
-  const near=drawStars(c,left,116-height/unit,season);
-  const ratio=height/(116*unit);
-  nearStars=(x,y)=>near(240+(x-240)*ratio,116+(y-116)*ratio);
+  nearStars=drawStars(c,left,116-height/unit,season);
  }
  if(sky==='sun'||sky==='cloud'){
   const cy=night?22:phase==='day'?24:40;
@@ -272,6 +340,8 @@ function paint(target,{phase,sky,season},preview){
  }
  if(sky!=='sun')rect(left,116-height/unit,240-left,height/unit,sky==='storm'?'#283448cf':night?'#53607b66':'#a9b8c5a1');
  if(sky==='storm')shape('#ffe7ac',207,8,194,25,202,24,195,37,212,18,204,20);
+ const skyLayer=copyCanvas(target);
+ c.save();c.resetTransform();c.clearRect(0,0,target.width,target.height);c.restore();
  const ridge=[[0,66],[45,51],[75,34],[92,26],[111,23],[125,17],[143,16],[155,14],[168,16],[185,27],[196,36],[223,52],[240,58]];
  for(let layer=0;layer<3;layer++){
   let noise=0;
@@ -375,7 +445,7 @@ function paint(target,{phase,sky,season},preview){
   for(const x of [65,70,85,95,100])rect(x,68,4,5,'#ffda8a');
   for(const x of [166,171,182,187])rect(x,x<180?51:81,3,x<180?4:8,'#ffe5ab');
  }
- return nearStars;
+ return {nearStars,skyLayer};
 }
 
 const palette=document.querySelector('#colors');
@@ -412,10 +482,7 @@ function syncLight({phase,sky}){
  const hour=(new Date().getUTCHours()+9)%24;
  const tone=phase==='night'&&hour<5?'midnight':phase==='day'&&hour<11?'morning':phase;
  const dark=mode==='dark'||(mode==='auto'&&phase!=='day');
- const gradual=root.dataset.tone&&root.dataset.tone!==tone&&root.dataset.sky===sky&&
-  !document.getElementById('phase').value&&!document.getElementById('weather').open&&mode==='auto';
  if(root.dataset.tone===tone&&root.dataset.sky===sky&&theme.dataset.mode===mode&&root.classList.contains('dark')===dark)return;
- root.classList.toggle('gradual-sky',Boolean(gradual));
  root.dataset.tone=tone;
  root.dataset.sky=sky;
  root.classList.toggle('dark',dark);

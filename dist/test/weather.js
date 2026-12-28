@@ -45,7 +45,7 @@ function render(){
  const stale=failed||!navigator.onLine||Date.now()-saved?.at>=interval;
  const preview=fields.some(f=>f.value);
  const current=data?names[kind(data.current.weather_code)]+' '+temp(data.current.temperature_2m):'';
- $('forecast').querySelector('span').textContent=preview?'プレビュー中':data?(stale?'前回 ':'')+current:'学校の天気';
+ $('forecast').querySelector('span').textContent=data?(stale?'前回 ':'')+current:'学校の天気';
  $('current').textContent=data?(stale?'前回の予報　':'現在　')+current:busy?'取得中…':'天気を取得できませんでした';
  $('stamp').textContent=data?(stale?'保存済み · ':'')+jst(saved.at).slice(5).replace('-','/').replace('T',' ')+' 取得':'未取得';
  $('retry').disabled=busy;
@@ -74,13 +74,15 @@ export function startForecast(draw){
    if([...f.options].some(o=>o.value===saved?.[f.id]))f.value=saved[f.id];
   }
  }catch{}
+ let applied=fields.map(f=>f.value);
  function saveScene(){
+  applied=fields.map(f=>f.value);
   try{
    if(fields.some(f=>f.value)){
     localStorage.setItem(previewKey,JSON.stringify(Object.fromEntries(fields.map(f=>[f.id,f.value]))));
    }else localStorage.removeItem(previewKey);
   }catch{}
-  update();
+  $('weather').close();
  }
  function update(){render();draw()}
  async function refresh(force=false){
@@ -98,10 +100,11 @@ export function startForecast(draw){
   finally{busy=false;update()}
  }
  $('forecast').onclick=()=>{$('weather').showModal();update()};
- $('show').onclick=$('dismiss').onclick=()=>$('weather').close();
- $('weather').onclose=draw;
- $('auto').onclick=()=>{fields.forEach(f=>f.value='');saveScene()};
- fields.forEach(f=>f.onchange=saveScene);
+ $('show').onclick=saveScene;
+ $('dismiss').onclick=()=>$('weather').close();
+ $('weather').onclose=()=>{fields.forEach((f,i)=>f.value=applied[i]);update()};
+ $('auto').onclick=()=>{fields.forEach(f=>f.value='');update()};
+ fields.forEach(f=>f.onchange=update);
  $('retry').onclick=()=>refresh(true);
  window.addEventListener('online',()=>refresh(true));
  window.addEventListener('offline',update);

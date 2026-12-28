@@ -219,7 +219,7 @@ h1 span{font-weight:650;font-size:.46em}
 @media(max-width:345px){#colors .type-sample{order:3;width:100%}}
 dialog[open]{--dy:16px;animation:arrival .28s var(--ease)}
 #colors:popover-open,details[open]>*:not(summary){animation:arrival .18s var(--ease)}
-html.gradual-sky:has(body[data-animation=off]){transition:none}
+body[data-animation=off]{transition:none}
 body[data-animation=off] .hero::before,body[data-animation=off] .hero canvas{animation:none}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation:none!important;transition:none!important}
@@ -239,3 +239,10 @@ body[data-animation=off] .hero::before,body[data-animation=off] .hero canvas{ani
  .bar .version-history{margin-right:0}
  .bar .version-history span{display:none}
 }
+
+#weather #play-season{display:block;width:100%;padding:0;border-radius:12px}
+#play-season:disabled{cursor:default;opacity:1}
+.scene-caption{display:flex;align-items:center;justify-content:space-between;min-height:26px;gap:4px}
+#weather .scene-caption small{font-size:11px}
+#effect{margin-left:auto}
+@media(max-width:380px){.scene-caption{min-height:38px}.scene-caption small{max-width:55%}#star-name:has(+ #effect:empty){max-width:none}#effect{text-align:right}}

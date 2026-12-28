@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="modulepreload" href="./schedule-ui.js">
+<link rel="modulepreload" href="./schedule-ui.js?v=33">
 <link rel="modulepreload" href="../assets/js/daybook.js">
 <link rel="modulepreload" href="../assets/js/timetable-dates.js?v=3">
 <link rel="modulepreload" href="../assets/js/colors.js">
 <link rel="modulepreload" href="../assets/js/navigation.js">
 <link rel="modulepreload" href="../assets/js/usage.js">
-<link rel="modulepreload" href="./weather.js?v=30">
+<link rel="modulepreload" href="./weather.js?v=33">
 <link rel="modulepreload" href="./usage.js">
 <link rel="modulepreload" href="./colors.js">
 <link rel="modulepreload" href="./notices.js">
 <link rel="modulepreload" href="./timetable-dates.js?v=3">
-<link rel="modulepreload" href="./workbook.js?v=30">
+<link rel="modulepreload" href="./workbook.js?v=33">
 <title>2年3組｜時間割と連絡</title>
 <script>
 // Restore before the stylesheet can paint the default palette.
@@ -49,10 +49,10 @@ window.testAppearance=(()=>{
 })();
 </script>
 <link rel="preload" as="style" href="style.css?v=25">
-<link rel="preload" as="style" href="portal.css?v=30">
-<link rel="modulepreload" href="portal.js?v=30">
-<script type="module" src="app.js?v=30"></script>
-<script type="module" src="view.js?v=30"></script>
+<link rel="preload" as="style" href="portal.css?v=33">
+<link rel="modulepreload" href="portal.js?v=33">
+<script type="module" src="app.js?v=33"></script>
+<script type="module" src="view.js?v=33"></script>
 <link rel="preload" as="style" href="../assets/styles/daybook.css">
 </head>
 <body data-sheet-id="1H4x9oAtptNot0MAiy-uahZb0Cp6czbAjat3g28bqP98" data-sheet-url="https://docs.google.com/spreadsheets/d/1H4x9oAtptNot0MAiy-uahZb0Cp6czbAjat3g28bqP98/edit" data-snapshot="../data/2-3.json" data-tab="schedule">
@@ -69,7 +69,7 @@ window.testAppearance=(()=>{
 </script>
 <link rel="stylesheet" href="style.css?v=25">
 <link rel="stylesheet" href="../assets/styles/daybook.css">
-<link rel="stylesheet" href="portal.css?v=30">
+<link rel="stylesheet" href="portal.css?v=33">
 <header><div class="bar">
 <a href="https://kentarourus.github.io/toriw_zikanwari_bot/" class="home"><i data-icon="grid"></i>クラス一覧</a>
 <a href="./history/" class="version-history" aria-label="テスト版の変更履歴" title="テスト版の変更履歴">
@@ -105,14 +105,15 @@ window.testAppearance=(()=>{
  <div id="hours"></div>
  <div class="weather-row"><small id="stamp"></small><button id="retry">再取得</button></div>
  <div class="weather-row"><strong>景色のプレビュー</strong><button id="auto">自動に戻す</button></div>
- <canvas id="sample" aria-hidden="true"></canvas><small id="star-name" aria-live="polite"></small>
+  <button id="play-season" type="button" aria-describedby="star-name"><canvas id="sample" aria-hidden="true"></canvas></button>
+ <div class="scene-caption"><small id="star-name" aria-live="polite"></small><small id="effect"></small></div>
  <div id="selectors">
   <label>天気<select id="sky"><option value="">自動</option><option value="sun">晴れ</option><option value="cloud">曇り</option><option value="rain">雨</option><option value="snow">雪</option><option value="fog">霧</option><option value="storm">雷雨</option></select></label>
   <label>時間帯<select id="phase"><option value="">自動</option><option value="dawn">早朝</option><option value="day">昼</option><option value="dusk">夕方</option><option value="night">夜</option></select></label>
   <label>季節<select id="season"><option value="">自動</option><option value="spring">春</option><option value="summer">夏</option><option value="autumn">秋</option><option value="winter">冬</option></select></label>
  </div>
- <small>景色の設定はこの端末に保存されます。実際の天気に合わせるには「自動に戻す」を押してください。</small>
- <div class="weather-row"><a href="https://open-meteo.com/" target="_blank" rel="noopener">予報提供 Open-Meteo ↗</a><button id="show">時間割で見る</button></div>
+ <small>「景色に適用」でこの端末に保存します。気温は実際の予報のままです。</small>
+ <div class="weather-row"><a href="https://open-meteo.com/" target="_blank" rel="noopener">予報提供 Open-Meteo ↗</a><button id="show">景色に適用</button></div>
 </dialog>
 <div class="columns">
 <dialog id="preferences" aria-labelledby="prefs-heading">

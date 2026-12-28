@@ -1,8 +1,8 @@
-const CACHE = 'school-daybook-test-v32';
+const CACHE = 'school-daybook-test-v33';
 const APP_FILES = [
- '../assets/js/constellations.js','../assets/js/moon.js','../assets/js/navigation.js','../assets/js/usage.js','../assets/js/daybook.js','./schedule-ui.js','./policy.js','../assets/js/timetable-dates.js?v=3','../assets/js/colors.js','../assets/styles/daybook.css','../data/history-2-3.json',
- './','./index.html','./style.css?v=25','./view.js?v=30','./portal.css?v=30','./portal.js?v=30','./weather.js?v=30','./usage.js','./app.js?v=30','./colors.js',
- './notices.js','./timetable-dates.js?v=3','./workbook.js?v=30','../data/2-3.json'
+ '../assets/js/constellations.js','../assets/js/moon.js','../assets/js/navigation.js','../assets/js/usage.js','../assets/js/daybook.js','./schedule-ui.js?v=33','./policy.js','../assets/js/timetable-dates.js?v=3','../assets/js/colors.js','../assets/styles/daybook.css','../data/history-2-3.json',
+ './','./index.html','./style.css?v=25','./view.js?v=33','./portal.css?v=33','./portal.js?v=33','./weather.js?v=33','./usage.js','./app.js?v=33','./colors.js',
+ './notices.js','./timetable-dates.js?v=3','./workbook.js?v=33','../data/2-3.json'
 ];
 
 self.addEventListener('install', event => {

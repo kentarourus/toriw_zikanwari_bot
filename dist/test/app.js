@@ -1,5 +1,5 @@
-import {decorateDay,compareLessons,transitionDay} from './portal.js?v=30';
-import {setup} from './schedule-ui.js';
+import {decorateDay,compareLessons,transitionDay} from './portal.js?v=33';
+import {setup} from './schedule-ui.js?v=33';
 import {noticeDay,scheduleOK,noticesOK,newest} from './policy.js';
 import {mark} from './usage.js';
 import {parseDays} from './timetable-dates.js?v=3';
@@ -179,6 +179,7 @@ function showOffline(){
 async function refresh(manual=false){
  if(loading)return;
  loading=true;
+ if(manual)document.dispatchEvent(new Event('timetable-updating'));
  const started=performance.now();
  lastAttempt=Date.now();
  const sync=$('sync');
@@ -212,7 +213,7 @@ async function refresh(manual=false){
  try{
   if(navigator.onLine!==false){
    const [module,response]=await Promise.all([
-    import('./workbook.js?v=30'),
+    import('./workbook.js?v=33'),
     early?.live??fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=xlsx&_=${lastAttempt}`,{
      signal:AbortSignal.timeout(12000),credentials:'omit',cache:'no-store'
     })
@@ -233,6 +234,8 @@ async function refresh(manual=false){
   refError=!hasNotices&&live?.sheets?.['連絡']?.[0]?.[0]==='#REF!';
   checked=true;
   render();
+  const emptyNotice=document.querySelector('#notice-content .no-notices');
+  if(emptyNotice)emptyNotice.textContent=hasNotices?'クラス・学年・学校からの連絡はありません。':'最新の連絡を取得できません。更新ボタンで再試行してください。';
   for(const [id,section,fresh] of [['schedule-source',data,hasSchedule],['notice-source',noticesData,hasNotices]]){
    const detail=section?(fresh?'取得 ':'保存分 ')+timestamp.format(new Date(section.capturedAt)):'未取得';
    $(id).textContent=hasSchedule&&hasNotices?'':(id==='schedule-source'?'時間割':'連絡')+' · '+detail;
