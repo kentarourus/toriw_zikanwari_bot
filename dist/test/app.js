@@ -153,7 +153,7 @@ function showOffline(){
  sync.classList.add('error');
  sync.textContent=data||noticesData?'オフライン · 保存分を表示中':'オフライン · 保存データがありません。接続後に自動更新します。';
 }
-async function refresh(){
+async function refresh(manual=false){
  if(loading)return;
  loading=true;
  const started=performance.now();
@@ -171,12 +171,13 @@ async function refresh(){
   if(scheduleOK(snapshot)&&(!data||at>Date.parse(data.capturedAt)))data=snapshot;
   if(noticesOK(snapshot)&&(!noticesData||at>Date.parse(noticesData.capturedAt)))noticesData=snapshot;
   if(data||noticesData){
-   render();sync.textContent='保存分 · 確認中';
+   render();sync.textContent=manual?'更新中…':'保存分 · 確認中';
    if(data)$('schedule-source').textContent='時間割 · 保存分 '+timestamp.format(new Date(data.capturedAt));
    if(noticesData)$('notice-source').textContent='連絡 · 保存分 '+timestamp.format(new Date(noticesData.capturedAt));
   }
  }
  $('refresh').setAttribute('aria-disabled','true');
+ $('refresh').classList.toggle('spinning',manual);
  sync.classList.remove('error','ready');
  sync.textContent='更新中…';
  if(backup){
@@ -218,20 +219,23 @@ async function refresh(){
    mark(elapsed<2000?'fast':elapsed<5000?'medium':'slow');
    sync.classList.add('ready');
    sync.textContent=timestamp.format(new Date(live.capturedAt)).split(' ').at(-1)+' 更新';
+   if(manual&&navigator.onLine)document.dispatchEvent(new Event('timetable-updated'));
   }else{
    mark(data||noticesData?'fallback':'error');
    sync.classList.add('error');
    sync.textContent=!hasSchedule&&!hasNotices?'最新情報を取得できません':(!hasSchedule?'時間割':'連絡')+'の更新に失敗しました';
+   sync.textContent+='。更新ボタンで再試行できます。';
   }
  }finally{
   if(navigator.onLine===false)showOffline();
   loading=false;
   $('refresh').removeAttribute('aria-disabled');
+  $('refresh').classList.remove('spinning');
   if(refreshAgain){refreshAgain=false;refresh()}
  }
 }
 if(typeof document!=='undefined'){
- $('refresh').onclick=refresh;
+ $('refresh').onclick=()=>refresh(true);
  $('source-link').href=page.sheetUrl;
  const refreshWhenVisible=()=>{
   if(!document.hidden&&Date.now()-lastAttempt>=60000)refresh();

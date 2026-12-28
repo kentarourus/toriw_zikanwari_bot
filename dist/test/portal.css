@@ -37,6 +37,11 @@
 :root{transition:--sky-glow .22s var(--ease)}
 body{isolation:isolate;transition:background-color .22s var(--ease),color .22s var(--ease)}
 .bar>button{position:relative}
+@keyframes spin{to{transform:rotate(1turn)}}
+#refresh.spinning svg{animation:spin .85s linear infinite}
+.bar #sync.error{flex-basis:100%;order:5;text-align:left}
+.bar:has(#sync.error){flex-wrap:wrap}
+.bar:has(#sync.error) .version-history{margin-right:0}
 .bar>button::after{
  content:'';position:absolute;bottom:4px;left:calc(50% - 12px);width:24px;height:4px;
  border-top:2px solid var(--teal);border-radius:50%;transform:rotate(-4deg);

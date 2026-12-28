@@ -54,6 +54,28 @@ const motion=matchMedia('(prefers-reduced-motion: reduce)');
 const sample=document.querySelector('#sample');
 let timer;
 let visible=true;
+const canAnimate=()=>!motion.matches&&document.body.dataset.animation!=='off';
+let litAt=-Infinity;
+document.addEventListener('timetable-updated',()=>{
+ if(!canAnimate()||!visible||document.hidden||document.querySelector('#weather').open)return;
+ litAt=performance.now();
+ draw();
+});
+function reflect(ctx,elapsed,night){
+ ctx.save();
+ const unit=Math.min(ctx.canvas.width/225,ctx.canvas.height/116);
+ ctx.setTransform(unit,0,0,unit,ctx.canvas.width-240*unit,ctx.canvas.height-116*unit);
+ const center=45+elapsed*.09;
+ const shine=ctx.createLinearGradient(center-13,76,center+13,83);
+ shine.addColorStop(0,'#fff0');shine.addColorStop(.5,'#ffffffce');shine.addColorStop(1,'#fff0');
+ for(let i=0;i<6;i++){
+  const age=elapsed-i*90;
+  ctx.globalAlpha=night?Math.max(0,Math.min(.88,age/125,(1050-age)/500)):1;
+  ctx.fillStyle=night?'#ffda88':shine;
+  ctx.fillRect(59+10*i,76,8,13);
+ }
+ ctx.restore();
+}
 function rainLayer(width,storm,night){
  let seed=714;
  const random=()=>((seed=seed*16807%2147483647)/2147483647);
@@ -148,12 +170,14 @@ function draw(){
  const animated=snow||rain||cloud||leaves||sky==='fog'||sky==='sun';
  let last=-Infinity;
  function frame(now=performance.now()){
-  if(document.body.dataset.animation!=='off'&&!motion.matches&&animated)timer=requestAnimationFrame(frame);
-  if(now-last<(rain?30:snow||leaves||cloud?60:100))return;
+  const glowing=canAnimate()&&!preview&&now-litAt<1500;
+  if(canAnimate()&&(animated||glowing))timer=requestAnimationFrame(frame);
+  if(!glowing&&animated&&now-last<(rain?30:snow||leaves||cloud?60:100))return;
   last=now;
   const t=motion.matches||document.body.dataset.animation==='off'?0:performance.now()/1000;
   ctx.setTransform(1,0,0,1,0,0);
   ctx.clearRect(0,0,base.width,base.height);ctx.drawImage(base,0,0);
+  if(glowing)reflect(ctx,now-litAt,phase==='night');
   const u=base.height/116;
   ctx.setTransform(u,0,0,u,base.width-240*u,0);
   ambience(ctx,t,scene,base.width/u,leaves,nearStars);
