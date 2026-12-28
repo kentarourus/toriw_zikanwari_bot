@@ -68,37 +68,49 @@ export function setup(render,mark=()=>{}){
   line.innerHTML='<span>'+i+'限</span><input type="time" aria-label="'+i+'限開始"><input type="time" aria-label="'+i+'限終了">';
   rows.append(line);
  }
- function loadTimes(){
-  const slots=form.mode.value==='special'?read(dateSchedule(),[]):prefs.normal;
-  rows.querySelectorAll('input').forEach((el,i)=>el.value=slots[Math.floor(i/2)]?.[i%2]||'');
+ // Keep both drafts inside this dialog session. A day change must not move today's override to tomorrow.
+ let drafts,activeMode,specialKey;
+ function captureTimes(){
+  drafts[activeMode]=Array.from(rows.children,line=>Array.from(line.querySelectorAll('input'),field=>field.value));
  }
- form.mode.onchange=loadTimes;
+ function loadTimes(mode){
+  activeMode=form.mode.value=mode;
+  const slots=drafts[mode];
+  rows.querySelectorAll('input').forEach((el,i)=>el.value=slots[Math.floor(i/2)]?.[i%2]||'');
+  $('time-error').textContent='';
+ }
+ form.mode.onchange=()=>{captureTimes();loadTimes(form.mode.value)};
  $('gear').onclick=()=>{
   for(const k of ['start','cutoff','history'])form.elements[k].value=prefs[k];
   for(const k of ['highlight','motion'])form.elements[k].checked=prefs[k];
-  form.mode.value=read(dateSchedule(),null)?'special':'normal';
-  loadCalendar();loadTimes();$('time-error').textContent='';dialog.showModal();
+  specialKey=dateSchedule();
+  drafts={normal:prefs.normal,special:read(specialKey,[])};
+  loadCalendar();loadTimes(drafts.special.length?'special':'normal');dialog.showModal();
  };
  $('close-options').onclick=()=>dialog.close();
  form.onsubmit=e=>{
   e.preventDefault();
-  let end='';
-  const slots=[];
-  for(const line of rows.children){
-   const [a,b]=[...line.querySelectorAll('input')].map(x=>x.value);
-   if((a||b)&&(!a||!b||a>=b||a<end)){
-    $('time-error').textContent='開始・終了時刻を重ならないように入力してください。';return;
+  captureTimes();
+  for(const mode of ['normal','special']){
+   let end='';
+   for(const [i,[a,b]] of drafts[mode].entries()){
+    if(!a&&!b)continue;
+    if(!a||!b||a>=b||a<end){
+     loadTimes(mode);
+     rows.closest('details').open=true;
+     const label=form.mode.selectedOptions[0].textContent;
+     $('time-error').textContent=label+'の'+(i+1)+'限の開始・終了時刻を重ならないように入力してください。';
+     rows.children[i].querySelectorAll('input')[!a||a<end?0:1].focus();
+     return;
+    }
+    end=b;
    }
-   slots.push([a,b]);if(b)end=b;
   }
   const reset=form.start.value!==prefs.start||form.cutoff.value!==prefs.cutoff;
   for(const k of ['start','cutoff','history'])prefs[k]=form.elements[k].value;
   for(const k of ['highlight','motion'])prefs[k]=form.elements[k].checked;
-  if(form.mode.value==='special'&&end)save(dateSchedule(),slots);
-  else{
-   if(form.mode.value==='normal')prefs.normal=slots;
-   save(dateSchedule(),null);
-  }
+  prefs.normal=drafts.normal;
+  save(specialKey,drafts.special.some(([a])=>a)?drafts.special:null);
   for(const field of $('day-kinds').querySelectorAll('select:enabled')){
    if(field.value==='unknown')delete calendar[field.dataset.date];
    else calendar[field.dataset.date]=field.value;
