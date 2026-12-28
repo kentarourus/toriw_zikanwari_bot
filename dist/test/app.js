@@ -1,5 +1,6 @@
-import {decorateDay,compareLessons} from './portal.js?v=24';
-import {setup} from '../assets/js/schedule-ui.js';
+import {decorateDay,compareLessons} from './portal.js?v=30';
+import {setup} from './schedule-ui.js';
+import {noticeDay,scheduleOK,noticesOK,newest} from './policy.js';
 import {mark} from './usage.js';
 import {parseDays} from './timetable-dates.js?v=3';
 export {parseDays} from './timetable-dates.js?v=3';
@@ -11,54 +12,86 @@ const SNAPSHOT=page.snapshot??'data/2-3.json';
 const $=id=>document.getElementById(id);
 let data=null,loading=false;
 let lastAttempt=0;
-const cacheKey='timetable:'+SHEET_ID;
+let noticesData=null,refError=false,checked=false;
 const timestamp=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',dateStyle:'short',timeStyle:'short'});
 const cell=(rows,r,c)=>String(rows[r]?.[c]??'').trim();
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
 
-const book=typeof document==='undefined'?null:setup(()=>{if(data)render()},mark);
+const book=typeof document==='undefined'?null:setup(()=>{if(checked||data||noticesData)render()},mark);
 let noticeVersion;
 function render(){
 // The day strip replaces its buttons on selection and background refresh.
 const days=$('days');
 const focusedDay=days.contains(document.activeElement)?document.activeElement.getAttribute('aria-label'):null;
-const chosen=book.show(data);if(!chosen)return;
+const chosen=book.show(data);
+updateNotices(chosen);
+if(!chosen)return;
 if(focusedDay){
  const sameDay=[...days.children].find(button=>button.getAttribute('aria-label')===focusedDay);
  (sameDay??days.querySelector('[aria-pressed=true]'))?.focus({preventScroll:true});
 }
-const count=chosen.lessons.filter(l=>l.subject).length;$('count').textContent=count?`${count}コマ`:'';$('lessons').replaceChildren();
-if(!count)$('lessons').append(el('li',/[土日]/.test(chosen.weekday)?'この日の授業はありません。':'この日の授業はシートに登録されていません。','empty'));
+const entries=chosen.lessons.filter(l=>l.subject);
+const label={classes:entries.length?entries.length+'コマ':'',event:'行事',off:'休業',unknown:entries.length?'授業日未確認':''};
+$('count').textContent=label[chosen.kind];
+$('lessons').replaceChildren();
+if(chosen.kind==='off'||chosen.kind==='event'){
+ const caption=chosen.kind==='off'?'休業日です。':'行事日です。';
+ const original=entries.map(l=>l.subject).join('\n');
+ $('lessons').append(el('li',caption+(original?'\nシートの記載\n'+original:''),'empty schedule-entry'));
+ return;
+}
+if(!entries.length)$('lessons').append(el('li','この日の授業はシートに登録されていません。','empty'));
 else{const last=chosen.lessons.findLastIndex(l=>l.subject);const legend=chosen.legend;for(const l of chosen.lessons.slice(0,last+1)){const item=el('li',undefined,l.subject?'':'blank');const style=l.style;const [name,...notes]=l.subject.split(/\r?\n/);
 const subject=el('span',name||'未登録','subject');
 if(notes.length)subject.append(el('small',notes.join('\n')));applyChangeColor(subject,style,legend);const details=el('div',undefined,'lesson-detail');details.append(subject);for(const entry of labelsFor(style,legend)){const label=el('span',entry.label,'change-label');applyColor(label,entry);details.append(label);}item.append(el('span',`${l.period}限`,'period'),details);$('lessons').append(item);}}
 
 book.highlight();
 decorateDay(chosen);
-const notices=data.sheets['連絡']??[];
-const plan=$('plan');
-const stamp=cell(notices,0,1).match(/(\d{4})年(\d+)月(\d+)日/);
-plan.hidden=!stamp || stamp[1]+'-'+stamp[2].padStart(2,'0')+'-'+stamp[3].padStart(2,'0')!==chosen.key || !cell(notices,3,2);
-plan.querySelector('span').textContent=cell(notices,3,2);
-const version=JSON.stringify([notices,data.links?.['連絡']]);
-if(version===noticeVersion)return;
-noticeVersion=version;
-renderNotices(notices);
-renderRelatedLinks();}
-function renderRelatedLinks(){const rows=data.sheets['連絡']??[],links=data.links?.['連絡']??{};const entries=[
- ['source-link',page.sheetUrl,'元のスプレッドシート'],
- ['lesson-change-link',links.D2,cell(rows,1,3)||'授業時間変更'],
- ['health-link',links.G2,cell(rows,1,6)||'健康観察フォーム'],
- ['feedback-link',links.B15,'電子版意見箱']
-];let visible=0;for(const [id,href,label] of entries){const link=$(id);link.hidden=!href;if(href){link.href=href;link.target='_blank';link.rel='noopener';link.firstElementChild.textContent=label;visible++;}}$('related-links').hidden=!visible;}
-function renderNotices(rows){$('notice-date').textContent=cell(rows,0,1)?`${cell(rows,0,1)} の連絡`: '連絡の日付は未記入';const root=$('notice-content');
+}
+function updateNotices(chosen){
+ const rows=noticesData?.sheets?.['連絡']??[];
+ const day=noticeDay(cell(rows,0,1));
+ const plan=$('plan'),text=cell(rows,3,2);
+ plan.hidden=!day||day.key!==chosen?.key||!text;
+ plan.querySelector('span').textContent=plan.hidden?'':text;
+ const mismatch=day&&chosen&&day.key!==chosen.key;
+ $('notice-context').textContent=mismatch?'選択中の'+chosen.date+'とは別の日の連絡です。':'';
+ const links=noticesData?.links?.['連絡']??{};
+ const version=JSON.stringify([rows,links,refError,checked]);
+ if(version===noticeVersion)return;
+ noticeVersion=version;
+ renderRelatedLinks(rows,links);
+ if(!noticesData){
+  $('notice-date').textContent='';
+  $('notice-content').textContent=!checked?'連絡を確認中…':refError?'元のシートの参照エラー（#REF!）で連絡を表示できません。':'連絡を取得できませんでした。更新するか、元のシートをご確認ください。';
+  return;
+ }
+ renderNotices(rows,day);
+}
+function renderRelatedLinks(rows,links){
+ const entries=[
+  ['lesson-change-link',links.D2,cell(rows,1,3)||'授業時間変更'],
+  ['health-link',links.G2,cell(rows,1,6)||'健康観察フォーム'],
+  ['feedback-link',links.B15,'電子版意見箱']
+ ];
+ for(const [id,href,label] of entries){
+  const link=$(id);
+  link.hidden=true;
+  link.removeAttribute('href');
+  try{if(!['http:','https:'].includes(new URL(href).protocol))continue}catch{continue}
+  link.href=href;link.target='_blank';link.rel='noopener';link.firstElementChild.textContent=label;
+  link.hidden=false;
+ }
+}
+function renderNotices(rows,day){
+ $('notice-date').textContent=day?day.label+'の連絡':'連絡日未確認';
+ const root=$('notice-content');
 const previous=new Map([...root.querySelectorAll('details')].map(d=>[d.querySelector('summary').textContent,d.open]));
 root.replaceChildren();
-const add=(title,texts)=>{const entries=texts.map(v=>String(v??'').trim()).filter(Boolean);const block=el('section',undefined,'notice-block');block.append(el('h3',title));if(entries.length){if(title==='本日の予定'){for(const t of entries)block.append(el('p',t));}else{const list=el('ul',undefined,'notice-items');for(const text of entries.flatMap(noticeItems)){const item=el('li');item.append(el('p',text));list.append(item);}block.append(list);}}else{const empty=el('p',' ','notice-empty');empty.setAttribute('aria-label','現在、連絡はありません');block.append(empty);}
-if(title!=='本日の予定'&&entries.length){
+const add=(section,title,texts)=>{const entries=texts.map(v=>String(v??'').trim()).filter(Boolean);const block=el('section',undefined,'notice-block');block.append(el('h3',title));if(entries.length){if(section==='plan'){for(const t of entries)block.append(el('p',t));}else{const list=el('ul',undefined,'notice-items');for(const text of entries.flatMap(noticeItems)){const item=el('li');item.append(el('p',text));list.append(item);}block.append(list);}}else{const empty=el('p',' ','notice-empty');empty.setAttribute('aria-label','現在、連絡はありません');block.append(empty);}
+if(section!=='plan'&&entries.length){
  const details=el('details');
- const section=title==='クラスの連絡'?'class':title==='学校からのお知らせ'?'school':'grade';
- const stateKey='toriw-notice-v1:'+SHEET_ID+':'+section;
+ const stateKey='toriw-test-v2:notice:'+SHEET_ID+':'+section;
  let expanded=section==='class';
  try{
   const value=localStorage.getItem(stateKey);
@@ -77,121 +110,126 @@ if(title!=='本日の予定'&&entries.length){
 }
 root.append(block);};
 const sourceStatus=cell(rows,0,0);
-if(sourceStatus==='#REF!'&&!rows.slice(1).some(row=>row.some(value=>String(value??'').trim()))){
- $('notice-date').textContent='';
- root.append(el('p','元のシートで参照エラー（#REF!）が発生しているため、連絡を表示できません。','notice-status'));
- const source=el('a','元のスプレッドシートを開く ↗');
- source.href=page.sheetUrl;
- source.target='_blank';
- source.rel='noopener';
- root.append(source);
- return;
-}
 if(sourceStatus&&!/^\d+$/.test(sourceStatus))root.append(el('p',sourceStatus,'notice-status'));
-add('本日の予定',[cell(rows,3,2)]);
-add('クラスの連絡',rows.slice(3).map(r=>String(r[11]??'').trim()).filter(v=>v&&!/^[\s・提出物入力行事等]+$/.test(v)));
+add('plan',day?day.label+'の予定':'予定（日付未確認）',[cell(rows,3,2)]);
+add('class','クラスの連絡',rows.slice(3).map(r=>String(r[11]??'').trim()).filter(v=>v&&!/^[\s・提出物入力行事等]+$/.test(v)));
 const grade=rows.slice(3).map(r=>String(r[5]??'').trim()).find(v=>/^\d+年生$/.test(v));
-add(grade?`${grade}の連絡`:'学年の連絡',rows.slice(3).map(r=>String(r[6]??'').trim()));
-add('学校からのお知らせ',rows.slice(4).map(r=>r[2]?[r[2],r[3]?`（${r[3]}）`:''].join(''):''));
+add('grade',grade?`${grade}の連絡`:'学年の連絡',rows.slice(3).map(r=>String(r[6]??'').trim()));
+add('school','学校からのお知らせ',rows.slice(4).map(r=>r[2]?[r[2],r[3]?`（${r[3]}）`:''].join(''):''));
 }
-function validSnapshot(candidate) {
- return Number.isFinite(Date.parse(candidate?.capturedAt)) &&
-   Array.isArray(candidate?.sheets?.['連絡']) &&
-   parseDays(candidate?.sheets?.['時間割'] ?? [],{referenceDate:candidate.capturedAt}).length > 0;
-}
-
-async function fetchSavedSnapshot(early) {
- try {
-  const response=await (early??fetch(SNAPSHOT,{cache:'no-store',signal:AbortSignal.timeout(5000)}));
-  if(response.ok)return await response.json();
+const cacheKey='toriw-test-v2:'+SHEET_ID+':';
+function readSaved(part){
+ try{
+  const raw=localStorage.getItem(cacheKey+part);
+  if(raw)return JSON.parse(raw);
+  // Migrate only valid data from the former shared snapshot, without writing to it.
+  const old=JSON.parse(localStorage.getItem('timetable:'+SHEET_ID));
+  if(part==='schedule'?scheduleOK(old):noticesOK(old)){
+   keep(part,old,part==='schedule'?'時間割':'連絡');
+   return old;
+  }
  }catch{}
  return null;
 }
-
-export function newestValidSnapshot(candidates) {
- return candidates.filter(validSnapshot)
-   .sort((a,b)=>Date.parse(b.capturedAt)-Date.parse(a.capturedAt))[0] ?? null;
+function keep(part,source,sheet){
+ // Store only the validated sheet and its metadata, never the invalid sibling.
+ const copy={capturedAt:source.capturedAt};
+ for(const field of ['sheets','formats','links'])copy[field]={[sheet]:source[field]?.[sheet]};
+ try{localStorage.setItem(cacheKey+part,JSON.stringify(copy))}catch{}
 }
-
+async function fetchSavedSnapshot(early){
+ try{
+  const response=await (early??fetch(SNAPSHOT,{cache:'no-store',signal:AbortSignal.timeout(5000)}));
+  if(response?.ok)return await response.json();
+ }catch{}
+ return null;
+}
 let refreshAgain=false;
 function showOffline(){
  const sync=$('sync');
+ if(data)$('schedule-source').textContent='時間割 · 保存分 '+timestamp.format(new Date(data.capturedAt));
+ if(noticesData)$('notice-source').textContent='連絡 · 保存分 '+timestamp.format(new Date(noticesData.capturedAt));
  sync.classList.remove('ready');
  sync.classList.add('error');
- sync.textContent=data
-  ? 'オフライン · '+timestamp.format(new Date(data.capturedAt))+' 取得分'
-  : 'オフライン · 保存データがありません。接続後に自動更新します。';
+ sync.textContent=data||noticesData?'オフライン · 保存分を表示中':'オフライン · 保存データがありません。接続後に自動更新します。';
 }
-async function refresh() {
+async function refresh(){
  if(loading)return;
  loading=true;
  const started=performance.now();
  lastAttempt=Date.now();
  const sync=$('sync');
- // Start the server snapshot and live request together on first load.
  const early=window.timetableStart;
  delete window.timetableStart;
- const backup=data?null:fetchSavedSnapshot(early?.saved);
+ const backup=!data||!noticesData?fetchSavedSnapshot(early?.saved):null;
+ const localSchedule=readSaved('schedule'),localNotices=readSaved('notices');
  let awaitingLive=true;
  function preview(snapshot,maxAge){
-  if(!awaitingLive||!validSnapshot(snapshot))return;
-  if(data&&Date.parse(data.capturedAt)>=Date.parse(snapshot.capturedAt))return;
-  const age=Date.now()-Date.parse(snapshot.capturedAt);
-  if(age<0||age>maxAge||Math.floor((Date.now()+32400000)/86400000)!==Math.floor((Date.parse(snapshot.capturedAt)+32400000)/86400000))return;
-  data=snapshot;render();
-  sync.textContent=timestamp.format(new Date(snapshot.capturedAt)).split(' ').at(-1)+' 保存分 · 確認中';
+  if(!awaitingLive||!snapshot)return;
+  const at=Date.parse(snapshot.capturedAt),now=Date.now();
+  if(!Number.isFinite(at)||now<at||now-at>maxAge||Math.floor((now+32400000)/86400000)!==Math.floor((at+32400000)/86400000))return;
+  if(scheduleOK(snapshot)&&(!data||at>Date.parse(data.capturedAt)))data=snapshot;
+  if(noticesOK(snapshot)&&(!noticesData||at>Date.parse(noticesData.capturedAt)))noticesData=snapshot;
+  if(data||noticesData){
+   render();sync.textContent='保存分 · 確認中';
+   if(data)$('schedule-source').textContent='時間割 · 保存分 '+timestamp.format(new Date(data.capturedAt));
+   if(noticesData)$('notice-source').textContent='連絡 · 保存分 '+timestamp.format(new Date(noticesData.capturedAt));
+  }
  }
- if(backup){
-  backup.then(snapshot=>preview(snapshot,3600000));
-  try{preview(JSON.parse(localStorage.getItem(cacheKey)),300000)}catch{}
- }
- // Keep the button focusable during refresh. The loading guard blocks duplicate requests.
  $('refresh').setAttribute('aria-disabled','true');
  sync.classList.remove('error','ready');
- sync.removeAttribute('title');
- sync.textContent=data?`${timestamp.format(new Date(data.capturedAt))} 取得の内容 · 最新情報を確認中…`:'更新中…';
- try {
-  if(navigator.onLine===false)throw new Error('offline');
-  const [module,response]=await Promise.all([
-   import('./workbook.js?v=15'),
-   early?.live??fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=xlsx&_=${lastAttempt}`,{
-    signal:AbortSignal.timeout(12000),credentials:'omit',cache:'no-store'
-   })
-  ]);
-  if(!response?.ok)throw new Error('sheet unavailable');
-  const next=module.readWorkbook(await response.arrayBuffer());
-  if(!validSnapshot(next))throw new Error('invalid timetable');
-  awaitingLive=false;
-  // Compare only successful updates against a previous copy of the same day.
-  let prior=data;
-  try{prior=newestValidSnapshot([prior,JSON.parse(localStorage.getItem(cacheKey))])}catch{}
-  if(prior)compareLessons(prior,next);
-  data=next;
-  try{localStorage.setItem(cacheKey,JSON.stringify(next));}catch{}
+ sync.textContent='更新中…';
+ if(backup){
+  backup.then(snapshot=>preview(snapshot,3600000));
+  preview(localSchedule,300000);
+  preview(localNotices,300000);
+ }
+ let live=null;
+ try{
+  if(navigator.onLine!==false){
+   const [module,response]=await Promise.all([
+    import('./workbook.js?v=30'),
+    early?.live??fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=xlsx&_=${lastAttempt}`,{
+     signal:AbortSignal.timeout(12000),credentials:'omit',cache:'no-store'
+    })
+   ]);
+   if(response?.ok)live=module.readWorkbook(await response.arrayBuffer());
+  }
+ }catch{} // A failed request still permits local and published snapshots.
+ awaitingLive=false;
+ try{
+  const hasSchedule=scheduleOK(live),hasNotices=noticesOK(live);
+  const saved=hasSchedule&&hasNotices?null:await (backup??fetchSavedSnapshot());
+  const prior=newest([data,localSchedule,saved],scheduleOK);
+  if(hasSchedule&&prior)compareLessons(prior,live);
+  data=hasSchedule?live:prior;
+  noticesData=hasNotices?live:newest([noticesData,localNotices,saved],noticesOK);
+  if(hasSchedule)keep('schedule',live,'時間割');
+  if(hasNotices)keep('notices',live,'連絡');
+  refError=!hasNotices&&live?.sheets?.['連絡']?.[0]?.[0]==='#REF!';
+  checked=true;
   render();
-  const elapsed=performance.now()-started;
-  mark(elapsed<2000?'fast':elapsed<5000?'medium':'slow');
-  sync.classList.add('ready');
-  sync.textContent=timestamp.format(new Date(next.capturedAt)).split(' ').at(-1)+' 更新';
- }catch{
-  awaitingLive=false;
-  let local=null;
-  try{local=JSON.parse(localStorage.getItem(cacheKey));}catch{}
-  data=newestValidSnapshot([data,local,await (backup??fetchSavedSnapshot())]);
-  mark(data?'fallback':'error');
-  if(data)render();
-  sync.classList.add('error');
-  sync.textContent=data
-   ? `最新データを確認できません。${timestamp.format(new Date(data.capturedAt))} の保存内容です。元のシートをご確認ください。`
-   : '時間割を読み込めませんでした。「更新」で再試行するか、元のシートをご確認ください。';
+  for(const [id,section,fresh] of [['schedule-source',data,hasSchedule],['notice-source',noticesData,hasNotices]]){
+   const detail=section?(fresh?'取得 ':'保存分 ')+timestamp.format(new Date(section.capturedAt)):'未取得';
+   $(id).textContent=hasSchedule&&hasNotices?'':(id==='schedule-source'?'時間割':'連絡')+' · '+detail;
+  }
+  if(hasSchedule&&hasNotices){
+   const elapsed=performance.now()-started;
+   mark(elapsed<2000?'fast':elapsed<5000?'medium':'slow');
+   sync.classList.add('ready');
+   sync.textContent=timestamp.format(new Date(live.capturedAt)).split(' ').at(-1)+' 更新';
+  }else{
+   mark(data||noticesData?'fallback':'error');
+   sync.classList.add('error');
+   sync.textContent=!hasSchedule&&!hasNotices?'最新情報を取得できません':(!hasSchedule?'時間割':'連絡')+'の更新に失敗しました';
+  }
  }finally{
-  if(!navigator.onLine)showOffline();
+  if(navigator.onLine===false)showOffline();
   loading=false;
   $('refresh').removeAttribute('aria-disabled');
   if(refreshAgain){refreshAgain=false;refresh()}
  }
 }
-
 if(typeof document!=='undefined'){
  $('refresh').onclick=refresh;
  $('source-link').href=page.sheetUrl;
@@ -202,7 +240,7 @@ if(typeof document!=='undefined'){
  window.addEventListener('pageshow',event=>{if(event.persisted)refresh();});
  const forceRefresh=()=>{if(loading)refreshAgain=true;else refresh()};
  window.addEventListener('offline',()=>{
-  if(data||!loading)showOffline();
+  if(data||noticesData||!loading)showOffline();
  });
  window.addEventListener('online',forceRefresh);
  document.addEventListener('daychange',forceRefresh);

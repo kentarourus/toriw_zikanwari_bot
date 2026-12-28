@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-const key='toriw-test-weather-v1';
+const key='toriw-test-v2:weather';
 const interval=30*60000;
 const fields=['sky','phase','season'].map($);
 const names={sun:'晴れ',cloud:'曇り',rain:'雨',snow:'雪',fog:'霧',storm:'雷雨'};
@@ -67,7 +67,7 @@ function render(){
  }
 }
 export function startForecast(draw){
- const previewKey='toriw-scenery-v1:'+document.body.dataset.sheetId;
+ const previewKey='toriw-test-v2:scenery:'+document.body.dataset.sheetId;
  try{
   const saved=JSON.parse(localStorage.getItem(previewKey));
   for(const f of fields){

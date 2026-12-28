@@ -3,37 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="modulepreload" href="../assets/js/schedule-ui.js">
+<link rel="modulepreload" href="./schedule-ui.js">
 <link rel="modulepreload" href="../assets/js/daybook.js">
 <link rel="modulepreload" href="../assets/js/timetable-dates.js?v=3">
 <link rel="modulepreload" href="../assets/js/colors.js">
 <link rel="modulepreload" href="../assets/js/navigation.js">
 <link rel="modulepreload" href="../assets/js/usage.js">
-<link rel="modulepreload" href="./weather.js">
+<link rel="modulepreload" href="./weather.js?v=30">
 <link rel="modulepreload" href="./usage.js">
 <link rel="modulepreload" href="./colors.js">
 <link rel="modulepreload" href="./notices.js">
 <link rel="modulepreload" href="./timetable-dates.js?v=3">
-<link rel="modulepreload" href="./workbook.js?v=15">
+<link rel="modulepreload" href="./workbook.js?v=30">
 <title>2年3組｜時間割と連絡</title>
 <script>
 // Restore before the stylesheet can paint the default palette.
 window.testAppearance=(()=>{
- const key='toriw-test-appearance-v1';
+ const key='toriw-test-appearance-v2';
  const root=document.documentElement;
  function restore(){
   root.dataset.color='green';
   root.dataset.mode='auto';
   try{
    const saved=localStorage.getItem(key);
-   const {color,mode}=saved?JSON.parse(saved):{
+   const raw=saved??localStorage.getItem('toriw-test-appearance-v1');
+   const {color,mode}=raw?JSON.parse(raw):{
     color:localStorage.getItem('palette'),mode:localStorage.getItem('theme')
    };
    root.dataset.color=['wine','green','iris'].includes(color)?color:(color==='navy'?'iris':'green');
    root.dataset.mode=['dark','light'].includes(mode)?mode:'auto';
    const hour=(new Date().getUTCHours()+9)%24;
    root.classList.toggle('dark',mode==='dark'||(root.dataset.mode==='auto'&&(hour<7||hour>=17)));
-   if((!saved&&(color||mode))||color==='navy')save();
+   if(!saved)save();
   }catch{}
  }
  function save(){
@@ -48,10 +49,10 @@ window.testAppearance=(()=>{
 })();
 </script>
 <link rel="preload" as="style" href="style.css?v=25">
-<link rel="preload" as="style" href="portal.css?v=26">
-<link rel="modulepreload" href="portal.js?v=24">
-<script type="module" src="app.js?v=24"></script>
-<script type="module" src="view.js?v=29"></script>
+<link rel="preload" as="style" href="portal.css?v=30">
+<link rel="modulepreload" href="portal.js?v=30">
+<script type="module" src="app.js?v=30"></script>
+<script type="module" src="view.js?v=30"></script>
 <link rel="preload" as="style" href="../assets/styles/daybook.css">
 </head>
 <body data-sheet-id="1H4x9oAtptNot0MAiy-uahZb0Cp6czbAjat3g28bqP98" data-sheet-url="https://docs.google.com/spreadsheets/d/1H4x9oAtptNot0MAiy-uahZb0Cp6czbAjat3g28bqP98/edit" data-snapshot="../data/2-3.json" data-tab="schedule">
@@ -68,7 +69,7 @@ window.testAppearance=(()=>{
 </script>
 <link rel="stylesheet" href="style.css?v=25">
 <link rel="stylesheet" href="../assets/styles/daybook.css">
-<link rel="stylesheet" href="portal.css?v=26">
+<link rel="stylesheet" href="portal.css?v=30">
 <header><div class="bar">
 <a href="https://kentarourus.github.io/toriw_zikanwari_bot/" class="home"><i data-icon="grid"></i>クラス一覧</a>
 <span id="sync" role="status"></span>
@@ -119,6 +120,9 @@ window.testAppearance=(()=>{
 <label>過去の時間割<select name="history"><option value="3">3日分</option><option value="1">1日分</option><option value="0">表示しない</option></select></label>
 <label>景色のアニメーション<input type="checkbox" name="motion"></label>
 <label>授業中・次の授業を表示<input type="checkbox" name="highlight"></label>
+<details id="calendar-options"><summary>日ごとの区分（この端末のみ）</summary>
+<p>授業日と確認できた日を指定すると、コマ数と次の授業日の自動選択に使います。学校のシートには反映されません。</p>
+<div id="day-kinds"></div></details>
 <details><summary>授業時刻を設定</summary>
 <p>入力した時限だけを強調します。短縮日課は「今日のみ」で設定できます。</p>
 <label>時程<select name="mode"><option value="normal">通常日課</option><option value="special">今日のみ</option></select></label>
@@ -129,17 +133,20 @@ window.testAppearance=(()=>{
 <section id="schedule">
 <div class="heading"><h2>時間割</h2><span id="week"></span><span id="count"></span><button id="gear" aria-label="時間割の設定" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/></svg></button></div>
 <nav id="days" aria-label="日付"></nav>
+<div class="day-context"><span id="day-status"></span><button id="candidate" hidden></button></div>
 <h3 id="selected-date" class="sr"></h3>
 <button id="plan" hidden><i data-icon="calendar"></i><span></span><i data-icon="right"></i></button>
-<p id="past-note"></p><ol id="lessons"></ol>
+<p id="schedule-source" class="source-note"></p><p id="past-note"></p><ol id="lessons"></ol>
 </section>
 <div class="side">
 <section id="news">
 <div class="heading"><h2>連絡事項</h2><span id="notice-date"></span></div>
-<div id="notice-content"></div>
+<p id="notice-context" class="source-note"></p>
+<p id="notice-source" class="source-note"></p>
+<div id="notice-content" aria-live="polite">連絡を確認中…</div>
 </section>
 <section id="related-links"><div class="heading"><h2>関連リンク</h2></div>
-<a id="source-link"><span></span></a><a id="lesson-change-link"><span></span></a><a id="health-link"><span></span></a><a id="feedback-link"><span></span></a>
+<a id="source-link" href="https://docs.google.com/spreadsheets/d/1H4x9oAtptNot0MAiy-uahZb0Cp6czbAjat3g28bqP98/edit" target="_blank" rel="noopener"><span>元のスプレッドシート</span></a><a id="lesson-change-link" hidden><span></span></a><a id="health-link" hidden><span></span></a><a id="feedback-link" hidden><span></span></a>
 </section>
 </div></div>
 <details id="usage">

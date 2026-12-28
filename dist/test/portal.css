@@ -205,3 +205,12 @@ body[data-animation=off] .hero::before,body[data-animation=off] .hero canvas{ani
  *,*::before,*::after{animation:none!important;transition:none!important}
  .old-subject{display:none}
 }
+
+.day-context,.source-note{font-size:13px;color:var(--muted);line-height:1.65;overflow-wrap:anywhere}
+.day-context:has(#day-status:not(:empty)),.source-note:not(:empty){margin:4px 0 10px}
+.source-note:empty{display:none}
+#candidate{display:block;min-height:40px;color:var(--teal);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+#notice-context{color:var(--teal)}
+#notice-date{overflow-wrap:anywhere}
+#lessons .schedule-entry{white-space:pre-line;overflow-wrap:anywhere}
+#calendar-options p{font-size:13px;color:var(--muted);line-height:1.65}

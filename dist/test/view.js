@@ -39,7 +39,7 @@ dock.onpointerup=event=>{
 document.querySelector('#plan').onclick=()=>switchTab('news');
 const theme=document.querySelector('#theme');
 const canvas=document.querySelector('canvas');
-import {conditions,startForecast} from './weather.js';
+import {conditions,startForecast} from './weather.js?v=30';
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
 const sample=document.querySelector('#sample');
 let timer;
@@ -357,7 +357,7 @@ palette.addEventListener('click',event=>{
  }
  if(button.dataset.font){
   setType(button.dataset.font);
-  try{localStorage.setItem('toriw-test-type',button.dataset.font)}catch{}
+  try{localStorage.setItem('toriw-test-v2:type',button.dataset.font)}catch{}
   palette.hidePopover();
   return;
  }
@@ -415,7 +415,7 @@ function setType(choice){
  for(const b of palette.querySelectorAll('[data-font]'))b.setAttribute('aria-pressed',String(b.dataset.font===choice));
 }
 let initialType='C';
-try{initialType=localStorage.getItem('toriw-test-type')||'C'}catch{}
+try{initialType=localStorage.getItem('toriw-test-v2:type')||'C'}catch{}
 setType(initialType);
 const forecast=()=>startForecast(draw);
 if('requestIdleCallback' in window)requestIdleCallback(forecast,{timeout:900});

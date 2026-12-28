@@ -1,3 +1,4 @@
+import {scheduleStore} from './policy.js';
 import {parseDays,tokyoDateKey} from './timetable-dates.js?v=3';
 
 const edits=new Map();
@@ -25,8 +26,7 @@ const read=key=>{try{return JSON.parse(localStorage.getItem(key))}catch{return n
 let observed=false,selectedKey,activeKey;
 function showTime(list){
  const today=tokyoDateKey();
- const path=new URL(document.body.dataset.snapshot,location.href).pathname;
- const store='book:'+path.replace(/([^/]+\.json)$/,'history-$1');
+ const store=scheduleStore();
  const prefs=read(store+':prefs');
  const slots=read(store+':slots:'+today)??prefs?.normal;
  const now=(Date.now()/60000+540)%1440;
@@ -62,12 +62,13 @@ export function decorateDay(day){
   }).observe(list,{childList:true,subtree:true});
   observed=true;
  }
- if(selectedKey!==day.key){
+ if(list.dataset.day!==day.key){
   list.classList.remove('forward','backward','first-day');
   void list.offsetWidth;
-  list.classList.add(!selectedKey?'first-day':selectedKey<day.key?'forward':'backward');
+  list.classList.add(!list.dataset.day?'first-day':list.dataset.day<day.key?'forward':'backward');
+  list.dataset.day=day.key;
  }
- selectedKey=day.key;
+ selectedKey=day.kind==='classes'?day.key:null;
  for(const lesson of day.lessons){
   const change=edits.get(id(day.key,lesson.period));
   let row=list.children[lesson.period-1];
