@@ -23,9 +23,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/configure-pages@v5
       - name: Validate timetable dates
         run: node --test scripts/test-timetable-dates.mjs
+      - name: Build the test timetable version history
+        run: node scripts/build-test-history.mjs
       - name: Configure view counting
         env:
           GOATCOUNTER_SITE: ${{ vars.GOATCOUNTER_SITE }}

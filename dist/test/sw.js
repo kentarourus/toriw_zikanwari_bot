@@ -1,4 +1,4 @@
-const CACHE = 'school-daybook-test-v31';
+const CACHE = 'school-daybook-test-v32';
 const APP_FILES = [
  '../assets/js/constellations.js','../assets/js/moon.js','../assets/js/navigation.js','../assets/js/usage.js','../assets/js/daybook.js','./schedule-ui.js','./policy.js','../assets/js/timetable-dates.js?v=3','../assets/js/colors.js','../assets/styles/daybook.css','../data/history-2-3.json',
  './','./index.html','./style.css?v=25','./view.js?v=30','./portal.css?v=30','./portal.js?v=30','./weather.js?v=30','./usage.js','./app.js?v=30','./colors.js',
@@ -18,6 +18,8 @@ self.addEventListener('activate', event => {
 // Serve installed code immediately. Always keep HTML and timetable data network-first.
 const staticFiles=new Set(APP_FILES.map(p=>new URL(p,self.registration.scope)).filter(u=>/\.(js|css)$/.test(u.pathname)).map(u=>u.href));
 self.addEventListener('fetch',event=>{
+ // Archive previews are loaded on demand, outside the live timetable cache.
+ if(event.request.url.startsWith(self.registration.scope+'history/'))return;
  if(event.request.method==='GET'&&staticFiles.has(event.request.url)){
   const cache=caches.open(CACHE);
   const hit=cache.then(c=>c.match(event.request));

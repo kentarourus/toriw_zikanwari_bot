@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ja">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+ <meta name="robots" content="noindex">
+ <title>変更履歴｜時間割bot テスト版</title>
+ <link rel="stylesheet" href="./history.css">
+ <script type="module" src="./history.js"></script>
+</head>
+<body>
+ <header class="top">
+  <a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6-6 6 6 6M4 12h16"/></svg>テスト版に戻る</a>
+  <span>時間割bot</span>
+ </header>
+ <main>
+  <h1>変更履歴</h1>
+  <p class="intro">各版の画面を同じサンプル時間割で試せます。<br>プレビューでの操作は普段の設定や集計に影響しません。</p>
+  <div class="filters" role="search">
+   <label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+    <input type="search" id="search" autocomplete="off" placeholder="変更内容を検索" aria-label="変更内容を検索">
+   </label>
+   <select id="month" aria-label="変更月"><option value="">すべての月</option></select>
+  </div>
+  <p id="status" role="status">変更履歴を読み込んでいます…</p>
+  <ol id="history" reversed></ol>
+  <button id="clear" hidden>検索条件をクリア</button>
+  <noscript>履歴を見るには JavaScript を有効にしてください。</noscript>
+ </main>
+ <template id="entry">
+  <li>
+   <div class="meta"><time></time><span class="version"></span><span class="badge"></span></div>
+   <h2></h2><p></p>
+   <div class="links">
+    <a class="open"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18"/></svg>画面を試す</a>
+    <a class="diff" target="_blank" rel="noopener noreferrer">変更箇所をGitHubで見る ↗</a>
+   </div>
+  </li>
+ </template>
+ <dialog aria-labelledby="caption">
+  <div class="viewer">
+   <header>
+    <button id="close" aria-label="履歴に戻る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+    <div><div id="tag"></div><h2 id="caption"></h2></div>
+    <button id="older" aria-label="ひとつ前の版" title="ひとつ前の版"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+    <button id="newer" aria-label="ひとつ後の版" title="ひとつ後の版"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+   </header>
+   <details><summary>この版の変更内容</summary><p id="description"></p><a class="diff" target="_blank" rel="noopener noreferrer">変更箇所をGitHubで見る ↗</a></details>
+   <div class="screen">
+    <p role="status" id="loading"></p>
+    <iframe sandbox="allow-scripts" referrerpolicy="no-referrer" title="サンプル時間割"></iframe>
+   </div>
+  </div>
+ </dialog>
+</body>
+</html>

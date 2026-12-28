@@ -1,4 +1,5 @@
 node_modules/
+/dist/test/history/releases/
 
 # Private CLI authentication and setup-only dependencies
 /outputs/taiwan-private-runtime/

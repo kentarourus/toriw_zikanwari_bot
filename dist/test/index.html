@@ -72,6 +72,9 @@ window.testAppearance=(()=>{
 <link rel="stylesheet" href="portal.css?v=30">
 <header><div class="bar">
 <a href="https://kentarourus.github.io/toriw_zikanwari_bot/" class="home"><i data-icon="grid"></i>クラス一覧</a>
+<a href="./history/" class="version-history" aria-label="テスト版の変更履歴" title="テスト版の変更履歴">
+ <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v5h5M3 10a9 9 0 1 1 1.5 7M12 7v5l3 2"/></svg><span>変更履歴</span>
+</a>
 <span id="sync" role="status"></span>
 <button id="refresh" aria-label="更新"><i data-icon="refresh"></i></button>
 <button id="palette" popovertarget="colors" aria-label="配色と書体を選ぶ"><i data-icon="palette"></i></button>
@@ -146,6 +149,7 @@ window.testAppearance=(()=>{
 <div id="notice-content" aria-live="polite">連絡を確認中…</div>
 </section>
 <section id="related-links"><div class="heading"><h2>関連リンク</h2></div>
+<a class="version-history" href="./history/"><span>テスト版の変更履歴・過去の版</span></a>
 <a id="source-link" href="https://docs.google.com/spreadsheets/d/1H4x9oAtptNot0MAiy-uahZb0Cp6czbAjat3g28bqP98/edit" target="_blank" rel="noopener"><span>元のスプレッドシート</span></a><a id="lesson-change-link" hidden><span></span></a><a id="health-link" hidden><span></span></a><a id="feedback-link" hidden><span></span></a>
 </section>
 </div></div>

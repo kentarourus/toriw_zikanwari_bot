@@ -214,3 +214,8 @@ body[data-animation=off] .hero::before,body[data-animation=off] .hero canvas{ani
 #notice-date{overflow-wrap:anywhere}
 #lessons .schedule-entry{white-space:pre-line;overflow-wrap:anywhere}
 #calendar-options p{font-size:13px;color:var(--muted);line-height:1.65}
+.bar .version-history{display:flex;align-items:center;justify-content:center;gap:6px;min-width:42px;min-height:42px;margin-right:10px;color:var(--teal);font-size:13px;font-weight:600;white-space:nowrap}
+@media(max-width:560px){
+ .bar .version-history{margin-right:0}
+ .bar .version-history span{display:none}
+}
