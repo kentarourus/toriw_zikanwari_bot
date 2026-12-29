@@ -1,0 +1,173 @@
+import {drawStars} from '../assets/js/constellations.js';
+import {drawMoon} from '../assets/js/moon.js';
+
+// Reuse the same still scene on the timetable and its release archive.
+export function copyCanvas(source){
+ const copy=document.createElement('canvas');
+ copy.width=source.width;copy.height=source.height;
+ copy.getContext('2d').drawImage(source,0,0);
+ return copy;
+}
+
+export function paint(target,{phase,sky,season},width,height){
+ const night=phase==='night',snow=sky==='snow',wet=sky==='storm'||sky==='rain';
+ const dark=night||sky==='storm';
+ if(!height||!width)return;
+ target.width=width*2;
+ target.height=height*2;
+ const c=target.getContext('2d');
+ c.scale(2,2);
+ let seed=312;
+ const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+ // Text colors brighten in dark mode. Landscape shadows must stay dark.
+ const dim=document.documentElement.classList.contains('dark');
+ const accent=({wine:'#8d2545',iris:'#373784'})[document.documentElement.dataset.color]||'#006b60';
+ const ink=night?'#071228':accent;
+ const paper=night?'#697e99':'#f1f4ee';
+ const mix=amount=>'color-mix(in srgb, '+ink+' '+amount+'%, '+paper+')';
+ const foliage={spring:'#de96ac',summer:'#428654',autumn:'#c86832',winter:'#738999'}[season];
+ const grove=n=>night?mix(n):'color-mix(in srgb, '+mix(n)+' 68%, '+foliage+' 32%)';
+ // Courtyard view, looking past the wooden screen toward Kyusho.
+ const unit=Math.min(width/225,height/116);
+ c.translate(width-unit*240,height-unit*116);
+ c.scale(unit,unit);
+ const rect=(x,y,w,h,t)=>{c.fillStyle=t;c.fillRect(x,y,w,h)};
+ function shape(t,...points){
+  c.fillStyle=t;c.beginPath();
+  for(let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1]);
+  c.closePath();c.fill();
+ }
+ function oval(x,y,w,h,t){
+  c.fillStyle=t;c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fill();
+ }
+ const skyColors={
+  dawn:['#9ebede','#ffd4bd','#ffecd6'],day:['#91cce9','#d3eff6','#fff6d4'],
+  dusk:['#8978ae','#f99878','#ffdf97'],night:['#0c1731','#273e61','#587499']
+ };
+ const gradient=c.createLinearGradient(0,0,0,76);
+ skyColors[phase].forEach((v,i)=>gradient.addColorStop(i/2,v));
+ const left=240-width/unit;
+ rect(left,116-height/unit,240-left,height/unit,gradient);
+ let nearStars;
+ if(night&&sky==='sun'){
+  nearStars=drawStars(c,left,116-height/unit,season);
+ }
+ if(sky==='sun'||sky==='cloud'){
+  const cy=night?22:phase==='day'?24:40;
+  if(night){
+   oval(208,cy,10,10,gradient);
+   drawMoon(c,208,cy,10,Date.now());
+  }else{
+   oval(208,cy,17,17,'#fff2b535');
+   oval(208,cy,12,12,'#ffdb87');
+  }
+ }
+ if(sky!=='sun')rect(left,116-height/unit,240-left,height/unit,sky==='storm'?'#283448cf':night?'#53607b66':'#a9b8c5a1');
+ if(sky==='storm')shape('#ffe7ac',207,8,194,25,202,24,195,37,212,18,204,20);
+ const skyLayer=copyCanvas(target);
+ c.save();c.resetTransform();c.clearRect(0,0,target.width,target.height);c.restore();
+ const ridge=[[0,66],[45,51],[75,34],[92,26],[111,23],[125,17],[143,16],[155,14],[168,16],[185,27],[196,36],[223,52],[240,58]];
+ for(let layer=0;layer<3;layer++){
+  let noise=0;
+  for(let x=Math.floor(left);x<240;x++){
+   let i=1;
+   while(ridge[i][0]<x)i++;
+   const [a,b]=ridge[i-1],[d,e]=ridge[i];
+   noise=noise*.88+rand()*1.7-.85;
+   const y=noise+[51+7*Math.sin(x*.045),b+(x-a)/(d-a)*(e-b),49+6*Math.sin(x*.059)+4*Math.cos(x*.093)][layer];
+   const shade=[17,48,76][layer];
+   rect(x,y,2,92-y,grove(shade));
+   if(rand()<.6)oval(x,y,rand()*2,rand()*2,grove(shade));
+   if(layer===1)for(let n=0;n<3;n++){
+    const v=y+rand()*24;
+    oval(x,v,rand()*2,rand()*1.4,grove(44+rand()*13+6*Math.sin(x*.2+v*.1)));
+   }
+  }
+ }
+ if(sky==='fog'||wet||snow)rect(left,0,240-left,92,sky==='fog'?'#dae4ef99':'#61799a33');
+ if(season==='spring'||season==='autumn'){
+  for(let i=0;i<95;i++){
+   const x=54+rand()*132;
+   oval(x,42+5*Math.sin(x*.09)+rand()*9,2+rand()*2,2,rand()>.5?foliage:season==='spring'?'#f6c8d4':'#e8a348');
+  }
+ }
+ function terrace(x,y,w,h){
+  c.save();
+  shape(mix(80),x,y,x+w,y,x+w+3,y+h,x-5,y+h);
+  c.clip();
+  for(let j=y;j<y+h;j+=3){
+   for(let k=x-6;k<x+w+3;){
+    const size=3+rand()*5;
+    rect(k,j,size-.55,2.55,mix(32+rand()*22));k+=size;
+   }
+  }
+  c.restore();
+ }
+ terrace(72,48,44,12);terrace(117,45,45,14);terrace(94,56,44,9);
+ const white=dark?'#aab6bd':'#fff7e3',trim=dark?'#637584':'#cfc7b5';
+ const pane=dark?'#202c40':'#374553',wood=dark?'#daa675':'#985635';
+ rect(left,87,240-left,29,snow?'#dbe5ed':wet?'#758996':mix(12));
+ // Stairwell and covered approach.
+ rect(163,47,30,21,white);rect(162,46,33,2,pane);
+ rect(164,48,28,1,trim);rect(165,50,10,14,pane);
+ rect(169,50,1,14,white);rect(165,55,10,1,white);rect(165,59,26,1,trim);
+ rect(52,64,80,25,white);
+ shape(pane,43,65,81,57,109,57,135,65);
+ rect(50,65,81,2,trim);rect(54,68,75,5,pane);
+ for(let x=55;x<129;x+=5)rect(x,68,1,5,white);
+ rect(53,76,77,13,pane);
+ for(let x=57;x<127;x+=10)rect(x,75,2,15,white);
+ rect(73,73,41,3,white);
+ // Recessed entrance, diamond window, wooden louvers.
+ rect(113,63,96,27,white);rect(111,62,100,2,pane);
+ rect(114,65,94,8,pane);
+ for(let x=115;x<208;x+=2.5)rect(x,65,1.35,8,wood);
+ rect(116,71,91,1,trim);rect(114,78,95,12,trim);
+ rect(116,79,91,11,dark?'#324251':'#7b7169');
+ for(const x of [115,145,175,206])rect(x,78,2,12,white);
+ rect(181,80,10,10,pane);rect(186,81,.8,9,trim);
+ shape(white,135,79,140,84,135,89,130,84);
+ shape(pane,135,80,139,84,135,88,131,84);
+ // Right wing receding toward the courtyard.
+ shape(white,208,62,240,49,240,101,208,90);
+ shape(pane,208,61,240,47,240,50,208,63);
+ shape(pane,208,66,240,56,240,66,208,72);
+ shape(pane,208,78,240,76,240,100,208,90);
+ for(const x of [211,218,227,238]){
+  rect(x,66-(x-208)*.31,1.5,8+(x-208)*.12,white);
+  rect(x,77-(x-208)*.05,2,14+(x-208)*.36,trim);
+ }
+ shape(mix(22),206,90,240,100,240,109,190,91);
+ // Oval planting bed and the pruned pine.
+ oval(144,100,42,8,pane);oval(144,98,42,7,white);
+ oval(156,98,22,5,dark?'#456f69':'#879e65');
+ oval(141,99,4,2,trim);oval(146,98,3,2,pane);
+ shape(pane,154,99,159,89,155,78,161,67,158,78,162,88,157,99);
+ for(const [x,y,w] of [[147,94,8],[166,91,8],[151,85,9],[165,80,10],[154,75,8],[161,69,9]]){
+  oval(x,y,w,w*.39,'#204742');
+  for(let i=0;i<18;i++){
+   const dx=rand()*2-1;
+   const dy=rand()*2+2*(1-dx*dx);
+   oval(x+dx*w*.85,y-dy,2.6,1.7,dy>3&&dx<.55?'#91ab68':'#41754f');
+  }
+ }
+ if(sky==='sun'&&!night)for(const [x,y] of [[64,23],[75,16],[85,21]]){
+  shape('#415066',x-5,y-2,x,y,x+5,y-2,x,y+2);
+ }
+ if(wet){
+  for(let x=71;x<240;x+=12)oval(x,103+3*Math.sin(x),9,1,'#c3e3f877');
+ }
+ if(snow){
+  for(const [x,y,w] of [[112,61,98],[162,45,33],[80,56,29],[117,44,45]])rect(x,y,w,2.5,'#f6fbff');
+  for(const [x,y] of [[147,94],[166,91],[151,85],[165,80],[154,75],[161,69]])oval(x-1,y-4,6,1.7,'#f6fbff');
+ }
+ if(sky==='fog')rect(left,0,240-left,116,'#cedee954');
+ if(phase==='dusk'||phase==='dawn')rect(left,0,240-left,116,'#ff905d21');
+ if(dim&&!night)rect(left,0,240-left,116,'#0e1a3652');
+ if(night||phase==='dusk'){
+  if(night)rect(left,0,240-left,116,'#08173748');
+  for(const x of [65,70,85,95,100])rect(x,68,4,5,'#ffda8a');
+  for(const x of [166,171,182,187])rect(x,x<180?51:81,3,x<180?4:8,'#ffe5ab');
+ }
+ return {nearStars,skyLayer};
+}

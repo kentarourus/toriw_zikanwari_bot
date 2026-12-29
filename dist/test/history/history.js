@@ -1,17 +1,56 @@
 const $=s=>document.querySelector(s);
 const dialog=$('dialog'),list=$('#history'),month=$('#month'),search=$('#search');
-let frame=$('iframe');
+const status=$('#status'),order=$('#order'),retry=$('#retry'),retryPreview=$('#retry-preview');
+const caption=$('#caption');
 const date=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});
 const monthName=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'long'});
 const github=v=>'https://github.com/kentarourus/toriw_zikanwari_bot/commit/'+v.sha;
 const version=v=>'第'+v.version+'版';
 const hash=v=>'#'+v.sha.slice(0,8);
-const normalize=text=>text.normalize('NFKC').toLowerCase();
-let releases=[],loading;
+const normalize=text=>text.normalize('NFKC').toLowerCase().trim();
+let releases=[],ascending=false,loading,frame=$('iframe');
 
-function build(){
- const months=new Set();
+// A release number must not match a digit buried in an unrelated commit ID.
+function matches(v,query){
+ const number=query.match(/^(?:第|#)?\s*(\d+)\s*版?$/);
+ if(number)return v.version===Number(number[1]);
+ return query.split(/\s+/).every(word=>v.key.includes(word)||(/^[a-f0-9]{8,40}$/.test(word)&&v.sha.startsWith(word)));
+}
+
+function filter(){
+ if(!releases.length)return;
+ const query=normalize(search.value);
+ const shown=[];
  for(const v of releases){
+  v.item.hidden=Boolean(month.value&&month.value!==v.month)||!matches(v,query);
+  v.item.classList.remove('last');
+  if(!v.item.hidden)shown.push(v);
+ }
+ const count=shown.length;
+ (ascending?shown[0]:shown.at(-1))?.item.classList.add('last');
+ status.textContent=!count?'該当する版がありません。':count===releases.length?'全'+count+'件':count+'件 / 全'+releases.length+'件';
+ $('#clear').hidden=!query&&!month.value;
+ order.hidden=count<2;
+}
+function refilter(){
+ // Return to the first result if the search bar is pinned above a long list.
+ if($('.filters').getBoundingClientRect().top<=0)scrollTo(0,$('.banner').offsetTop+$('.banner').offsetHeight);
+ filter();
+}
+search.oninput=month.onchange=refilter;
+$('#clear').onclick=()=>{month.value=search.value='';refilter();search.focus({preventScroll:true})};
+order.onclick=()=>{
+ ascending=!ascending;
+ order.classList.toggle('ascending',ascending);
+ order.querySelector('span').textContent=ascending?'古い順':'新しい順';
+ list.reversed=!ascending;
+ list.replaceChildren(...[...list.children].reverse());
+ refilter();
+};
+
+function build(data){
+ const months=new Set(),fragment=document.createDocumentFragment();
+ for(const v of data){
   const item=$('#entry').content.firstElementChild.cloneNode(true);
   const time=new Date(v.date);
   v.month=monthName.format(time);
@@ -20,78 +59,159 @@ function build(){
   item.querySelector('time').textContent=date.format(time);
   item.querySelector('.version').textContent=version(v);
   const badge=item.querySelector('.badge');
-  if(v===releases[0])badge.textContent='最新';
-  else if(!v.files.some(f=>f.startsWith('test/')))badge.textContent='共通部品';
+  if(v===data[0]){
+   badge.textContent='最新';
+   item.classList.add('latest');
+  }else if(!v.files.some(f=>f.startsWith('test/')))badge.textContent='共通部品';
   else badge.remove();
+  v.description ||= '更新ファイル　'+v.files.map(p=>p.split('/').pop()).join('、');
   item.querySelector('h2').textContent=v.title;
-  item.querySelector('p').textContent=v.description||'更新ファイル　'+v.files.map(p=>p.split('/').pop()).join('、');
+  item.querySelector('p').textContent=v.description;
   const open=item.querySelector('.open');
   open.href=hash(v);
   open.setAttribute('aria-label',version(v)+'の画面を試す');
-  item.querySelector('.diff').href=github(v);
-  list.append(item);
+  const diff=item.querySelector('.diff');
+  diff.href=github(v);
+  diff.setAttribute('aria-label',version(v)+'の差分をGitHubで見る（新しいタブ）');
+  item.value=v.version;
+  fragment.append(item);
   v.item=item;
-  v.key=normalize([v.title,v.description,version(v),v.sha,...v.files].join(' '));
+  v.key=normalize([v.title,v.description,version(v),...v.files].join(' '));
  }
+ list.replaceChildren(fragment);
  for(const name of months)month.add(new Option(name,name));
+ releases=data;
+ search.disabled=month.disabled=false;
  filter();
 }
-function filter(){
- const words=normalize(search.value).trim().split(/\s+/);
- let count=0;
- for(const v of releases){
-  v.item.hidden=Boolean(month.value&&month.value!==v.month)||!words.every(word=>v.key.includes(word));
-  if(!v.item.hidden)count++;
- }
- $('#status').textContent=count===0?'該当する版がありません。':count===releases.length?'全'+count+'件　新しい順':count+'件を表示　全'+releases.length+'件';
- $('#clear').hidden=count>0;
-}
-search.oninput=month.onchange=filter;
-$('#clear').onclick=()=>{month.value=search.value='';filter();search.focus()};
+
+// Keep one browser history entry for the whole preview session, including adjacent versions.
+list.onclick=e=>{
+ const link=e.target.closest('.open');
+ if(!link||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.button!==0)return;
+ e.preventDefault();
+ history.pushState({preview:true},'',link.hash);
+ show();
+};
 function close(){
+ if(history.state?.preview){history.back();return}
  history.replaceState(null,'',location.pathname+location.search);
  show();
 }
 $('#close').onclick=close;
 dialog.oncancel=e=>{e.preventDefault();close()};
+function syncTitle(){
+ $('#full-title').hidden=caption.scrollWidth<=caption.clientWidth;
+}
+new ResizeObserver(syncTitle).observe(caption);
+document.fonts.addEventListener('loadingdone',syncTitle);
+
+async function readRelease(file,request){
+ const timeout=setTimeout(()=>request.abort(),12000);
+ try{
+  const response=await fetch('./releases/'+file+'.json',{signal:request.signal,cache:'no-cache'});
+  if(!response.ok)throw Error('HTTP '+response.status);
+  return await response.json();
+ }finally{clearTimeout(timeout)}
+}
 async function show(){
  loading?.abort();
+ loading=null;
+ const index=releases.findIndex(v=>hash(v)===location.hash);
  const blank=frame.cloneNode(false);
  blank.removeAttribute('srcdoc');
  blank.hidden=true;
  frame.replaceWith(blank);
  frame=blank;
- const i=releases.findIndex(v=>hash(v)===location.hash);
- if(i<0){if(dialog.open)dialog.close();return}
- const v=releases[i];
+ retryPreview.hidden=true;
+ if(index<0){
+  if(dialog.open)dialog.close();
+  return;
+ }
+ const v=releases[index];
  $('#tag').textContent=version(v)+'　見本データ';
- $('#caption').textContent=v.title;
- $('#description').textContent=v.description||v.files.join('、');
+ $('#caption').textContent=$('#full-title').textContent=v.title;
+ $('#description').textContent=v.description;
  $('dialog .diff').href=github(v);
- $('details').open=false;
- for(const [id,index] of [['#older',i+1],['#newer',i-1]]){
-  $(id).disabled=!releases[index];
-  $(id).onclick=()=>{history.replaceState(null,'',hash(releases[index]));show()};
+ const details=$('details');
+ if(!dialog.open)details.open=false;
+ details.scrollTop=0;
+ for(const [id,i] of [['#older',index+1],['#newer',index-1]]){
+  const button=$(id);
+  button.disabled=!releases[i];
+  button.title=button.disabled?'':version(releases[i])+'へ';
+  button.onclick=()=>{
+   history.replaceState(history.state,'',hash(releases[i]));
+   show();
+  };
  }
  if(!dialog.open)dialog.showModal();
+ syncTitle();
  $('#loading').textContent='画面を準備しています…';
- loading=new AbortController();
- const {signal}=loading;
+ const request=loading=new AbortController();
  try{
-  const r=await fetch('./releases/'+v.preview+'.json',{signal});
-  if(!r.ok)throw Error();
-  const {html}=await r.json();
-  if(signal.aborted)return;
+  const {html}=await readRelease(v.preview,request);
+  if(loading!==request)return;
+  if(!html)throw Error('Missing preview');
   frame.srcdoc=html;
   frame.hidden=false;
   $('#loading').textContent='';
- }catch{if(!signal.aborted)$('#loading').textContent='この版を開けませんでした。接続を確認して、もう一度お試しください。'}
+ }catch{
+  if(loading!==request)return;
+  $('#loading').textContent=navigator.onLine?'この版を開けませんでした。':'オフラインです。接続が戻ると再試行します。';
+  retryPreview.hidden=false;
+ }
 }
-try{
- const r=await fetch('./releases/index.json',{cache:'no-cache'});
- if(!r.ok)throw Error();
- releases=await r.json();
- build();
+async function start(){
+ retry.hidden=true;
+ status.textContent='変更履歴を読み込んでいます…';
+ try{
+  const data=await readRelease('index',new AbortController());
+  if(!Array.isArray(data)||!data.length)throw Error('Missing releases');
+  build(data);
+ }catch{
+  status.textContent=navigator.onLine?'変更履歴を取得できませんでした。':'オフラインです。接続が戻ると再試行します。';
+  retry.hidden=false;
+  return;
+ }
  window.addEventListener('hashchange',show);
  show();
-}catch{$('#status').textContent='履歴を取得できませんでした。接続を確認して再読み込みしてください。'}
+}
+retry.onclick=start;
+retryPreview.onclick=show;
+window.addEventListener('online',()=>{
+ if(!retry.hidden)start();
+ else if(dialog.open&&!retryPreview.hidden)show();
+});
+start();
+
+// Scenery is optional. Failed graphics or font requests must never block the list.
+const canvas=$('.banner canvas');
+import('../typography.js?v=34').then(({applyTypeface})=>{
+ const key='toriw-test-v2:type';
+ function update(){
+  let choice='C';
+  try{choice=localStorage.getItem(key)||choice}catch{}
+  applyTypeface(choice);
+ }
+ update();
+ window.addEventListener('storage',event=>{if(event.key===key||event.key===null)update()});
+}).catch(()=>{});
+import('../landscape.js?v=34').then(({paint})=>{
+ function draw(){
+  const width=canvas.clientWidth,height=canvas.clientHeight;
+  if(!width||!height)return;
+  const phase=document.documentElement.classList.contains('dark')?'night':'day';
+  const month=(new Date(Date.now()+9*3600000)).getUTCMonth()+1;
+  const season=['winter','spring','summer','autumn'][Math.floor(month%12/3)];
+  const {skyLayer}=paint(canvas,{sky:'sun',phase,season},width,height);
+  const ctx=canvas.getContext('2d');
+  ctx.resetTransform();
+  ctx.globalCompositeOperation='destination-over';
+  ctx.drawImage(skyLayer,0,0);
+ }
+ new ResizeObserver(draw).observe(canvas);
+ window.addEventListener('storage',event=>{
+  if(event.key==='toriw-test-appearance-v2'||event.key===null){window.applyAppearance();draw()}
+ });
+}).catch(()=>{});

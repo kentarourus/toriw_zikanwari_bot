@@ -1,4 +1,4 @@
-import {scheduleStore} from './policy.js';
+import {scheduleStore} from './policy.js?v=34';
 import {parseDays,tokyoDateKey} from './timetable-dates.js?v=3';
 
 const edits=new Map();

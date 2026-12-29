@@ -41,7 +41,7 @@ body{isolation:isolate;transition:background-color .22s var(--ease),color .22s v
 #refresh.spinning svg{animation:spin .85s linear infinite}
 .bar #sync.error{flex-basis:100%;order:5;text-align:left}
 .bar:has(#sync.error){flex-wrap:wrap}
-.bar:has(#sync.error) .version-history{margin-right:0}
+.bar:has(#sync.error) .version-history{margin-right:6px}
 .bar>button::after{
  content:'';position:absolute;bottom:4px;left:calc(50% - 12px);width:24px;height:4px;
  border-top:2px solid var(--teal);border-radius:50%;transform:rotate(-4deg);
@@ -84,8 +84,9 @@ h1 span{font-weight:650;font-size:.46em}
 #days:not(:empty)::before{content:'';position:absolute;inset:0 auto 0 0;width:calc((100% - 15px)/4);border-radius:11px;background:var(--active);transform:translateX(var(--day-left,0));transition:transform .16s var(--ease);pointer-events:none;z-index:-1}
 #days button[aria-pressed=true],#days button[aria-pressed=true]:hover{background:transparent;border-color:transparent}
 .heading{border-radius:9px}
-#lessons .day-summary{display:block;text-align:left;background:var(--tint);color:var(--ink)}
-.day-summary strong{margin-right:12px}
+#lessons .day-summary{display:block;text-align:left;background:var(--stripe);color:var(--ink);font-variant-numeric:tabular-nums}
+.day-summary strong{display:inline-block;margin-right:12px;padding:2px 9px;border-radius:7px;background:var(--tint);color:var(--teal);font-size:14px}
+.day-summary>small{margin-left:12px;color:var(--muted);font-size:12px;white-space:nowrap}
 .day-summary details{font-size:14px;color:var(--muted);margin-top:6px}
 #lessons .day-summary summary{justify-content:flex-start;gap:6px}
 #notice-content>.no-notices{color:var(--muted);font-size:14px;margin:10px 0}
@@ -234,10 +235,37 @@ body[data-animation=off] .hero::before,body[data-animation=off] .hero canvas{ani
 #notice-date{overflow-wrap:anywhere}
 #lessons .schedule-entry{white-space:pre-line;overflow-wrap:anywhere}
 #calendar-options p{font-size:13px;color:var(--muted);line-height:1.65}
-.bar .version-history{display:flex;align-items:center;justify-content:center;gap:6px;min-width:42px;min-height:42px;margin-right:10px;color:var(--teal);font-size:13px;font-weight:600;white-space:nowrap}
+.home,.bar>button{min-height:44px}
+.bar>button{width:44px}
+.bar .version-history{display:flex;align-items:center;justify-content:center;position:relative;gap:5px;min-height:44px;padding:0 11px;margin-right:14px;color:var(--teal);font-size:13px;font-weight:650;white-space:nowrap}
+.bar .version-history::before{content:"";position:absolute;inset:5px 0;border-radius:10px;background:var(--tint);pointer-events:none}
+.bar .version-history svg{width:17px;height:17px}
+.bar .version-history>*{position:relative}
+#related-links .version-history:after{content:none}
+#sync:not(.error){font-variant-numeric:tabular-nums;line-height:1.4}
+#return-day{padding:4px 10px;min-height:40px;border-radius:10px;font-size:13px;font-weight:600;color:var(--teal);background:var(--tint)}
+#return-day:not([hidden])~:is(#week,#count){display:none}
+#notice-date:not(:empty){padding:3px 9px;background:var(--stripe);border-radius:7px;color:var(--muted);font-weight:600}
+#notice-context:not(:empty){font-size:13px;margin:0 0 14px;padding:7px 10px;background:var(--stripe);border-left:3px solid var(--teal);border-radius:0 7px 7px 0}
+#news:has(#notice-context:not(:empty)) #notice-date{background:var(--tint);color:var(--teal)}
+#news .heading{margin-bottom:10px}
+@media(hover:hover){
+ .bar .version-history:hover::before,#return-day:hover{background:color-mix(in srgb,var(--teal) 20%,transparent)}
+}
 @media(max-width:560px){
- .bar .version-history{margin-right:0}
- .bar .version-history span{display:none}
+ .bar .version-history{margin-right:9px;padding:0 8px;gap:4px}
+ .bar .version-history span span{display:none}
+ .bar .home{gap:6px;font-size:13px}
+ .bar #sync:not(.error){max-width:16%}
+}
+@media(max-width:399px){
+ .bar .home span span{display:none}
+}
+@media(max-width:359px){
+ .bar .home{justify-content:center;min-width:44px}
+ .bar .home>span{display:none}
+ .bar .version-history{margin-right:5px;padding:0 6px}
+ .bar,main{width:calc(100% - 24px)}
 }
 
 #weather #play-season{display:block;width:100%;padding:0;border-radius:12px}

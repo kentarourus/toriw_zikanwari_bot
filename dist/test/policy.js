@@ -25,14 +25,16 @@ export function decideSchedule({today,clock,prefs,manual,archive,live,calendar=k
   if(!existing||Date.parse(existing.capturedAt)<=Date.parse(day.capturedAt))byDay.set(day.key,day);
  }
  const days=[...byDay.values()].sort((a,b)=>a.key.localeCompare(b.key));
- const later=days.filter(d=>d.key>today&&input(d));
+ // Holiday and event notes can occupy lesson cells. Exclude them only from suggestions.
+ const later=days.filter(d=>d.key>today&&calendar[d.key]!=='off'&&calendar[d.key]!=='event'&&input(d));
  const next=later.find(d=>calendar[d.key]==='classes');
  const seek=prefs.start==='next'||(prefs.start==='auto'&&clock>=prefs.cutoff);
  const selected=byDay.get(manual);
  const chosen=selected||(seek&&next)||byDay.get(today)||next||days.find(d=>d.key>today)||days.at(-1);
  const pending=Boolean(!selected&&seek&&!next);
+ const candidate=later[0]??null;
  return {days,chosen,pending,kind:calendar[chosen?.key]||'unknown',
-  candidate:pending&&later[0]!==chosen?later[0]:null};
+  candidate:pending&&candidate!==chosen?candidate:null};
 }
 
 export function scheduleOK(data){

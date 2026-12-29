@@ -5,50 +5,79 @@
  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
  <meta name="robots" content="noindex">
  <title>変更履歴｜時間割bot テスト版</title>
- <link rel="stylesheet" href="./history.css">
- <script type="module" src="./history.js"></script>
+ <script>
+ // Match the timetable on first paint, without changing its saved preferences.
+ function applyAppearance(){
+  const root=document.documentElement;
+  try{
+   const {color,mode}=JSON.parse(localStorage.getItem('toriw-test-appearance-v2'))||{};
+   const hour=(new Date().getUTCHours()+9)%24;
+   root.dataset.color=['iris','wine'].includes(color)?color:'green';
+   root.classList.toggle('dark',mode==='dark'||(mode!=='light'&&(hour<7||hour>=17)));
+  }catch{root.classList.toggle('dark',matchMedia('(prefers-color-scheme:dark)').matches)}
+ }
+ applyAppearance();
+ </script>
+ <link rel="stylesheet" href="./history.css?v=2">
+ <script type="module" src="./history.js?v=2"></script>
 </head>
 <body>
  <header class="top">
-  <a href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6-6 6 6 6M4 12h16"/></svg>テスト版に戻る</a>
+  <a href="../"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 6-6 6 6 6M4 12h16"/></svg>テスト版に戻る</a>
   <span>時間割bot</span>
  </header>
  <main>
-  <h1>変更履歴</h1>
-  <p class="intro">各版を同じサンプル時間割で試せます。「更新」を押すと3限の教科が変わります。<br>プレビューでの操作は普段の設定や集計に影響しません。</p>
-  <div class="filters" role="search">
-   <label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-    <input type="search" id="search" autocomplete="off" placeholder="変更内容を検索" aria-label="変更内容を検索">
-   </label>
-   <select id="month" aria-label="変更月"><option value="">すべての月</option></select>
+  <div class="banner">
+   <canvas aria-hidden="true"></canvas>
+   <h1>変更履歴</h1>
+   <p>見本の時間割で<wbr>各版を試せます。</p>
   </div>
-  <p id="status" role="status">変更履歴を読み込んでいます…</p>
-  <ol id="history" reversed></ol>
-  <button id="clear" hidden>検索条件をクリア</button>
+  <div class="filters" role="search" aria-label="変更履歴の絞り込み">
+   <label><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+    <input type="search" id="search" autocomplete="off" placeholder="変更内容・版番号" aria-label="変更内容や版番号で検索" disabled>
+   </label>
+   <select id="month" aria-label="変更月" disabled><option value="">すべての月</option></select>
+  </div>
+  <div class="results">
+   <p id="status" role="status">変更履歴を読み込んでいます…</p>
+   <button id="clear" hidden>絞り込みを解除</button>
+   <button id="order" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4v16m-3-3 3 3 3-3M11 5h10m-10 6h7m-7 6h4"/></svg><span>新しい順</span></button>
+  </div>
+  <button id="retry" class="action" hidden>もう一度読み込む</button>
+  <ol id="history" reversed aria-label="各版の変更内容"></ol>
   <noscript>履歴を見るには JavaScript を有効にしてください。</noscript>
  </main>
  <template id="entry">
   <li>
-   <div class="meta"><time></time><span class="version"></span><span class="badge"></span></div>
-   <h2></h2><p></p>
-   <div class="links">
-    <a class="open"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18"/></svg>画面を試す</a>
-    <a class="diff" target="_blank" rel="noopener noreferrer">変更箇所をGitHubで見る ↗</a>
+   <div class="meta"><span class="version"></span><span class="badge"></span><time></time></div>
+   <div class="entry-body">
+    <h2></h2><p></p>
+    <div class="links">
+     <a class="open action"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M7 6.5h.1m2.9 0h.1"/></svg>画面を試す</a>
+     <a class="diff" target="_blank" rel="noopener noreferrer">GitHubで差分を見る <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+    </div>
    </div>
   </li>
  </template>
  <dialog aria-labelledby="caption">
   <div class="viewer">
    <header>
-    <button id="close" aria-label="履歴に戻る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+    <button id="close" aria-label="履歴に戻る" autofocus><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
     <div><div id="tag"></div><h2 id="caption"></h2></div>
-    <button id="older" aria-label="ひとつ前の版" title="ひとつ前の版"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-    <button id="newer" aria-label="ひとつ後の版" title="ひとつ後の版"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button id="older" aria-label="ひとつ前の版"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg><span>前の版</span></button>
+    <button id="newer" aria-label="ひとつ後の版"><span>次の版</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
    </header>
-   <details><summary>この版の変更内容</summary><p id="description"></p><a class="diff" target="_blank" rel="noopener noreferrer">変更箇所をGitHubで見る ↗</a></details>
+   <details>
+    <summary>この版の変更内容</summary>
+    <strong id="full-title"></strong>
+    <p id="description"></p>
+    <p class="hint">見本の「更新」で3限の教科が変わります。操作は普段の設定や集計に影響しません。</p>
+    <a class="diff" target="_blank" rel="noopener noreferrer">GitHubで差分を見る ↗</a>
+   </details>
    <div class="screen">
     <p role="status" id="loading"></p>
-    <iframe sandbox="allow-scripts" referrerpolicy="no-referrer" title="サンプル時間割"></iframe>
+    <button id="retry-preview" class="action" hidden>もう一度開く</button>
+    <iframe sandbox="allow-scripts" referrerpolicy="no-referrer" title="サンプル時間割" hidden></iframe>
    </div>
   </div>
  </dialog>

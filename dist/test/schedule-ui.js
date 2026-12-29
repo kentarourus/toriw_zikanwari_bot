@@ -1,5 +1,5 @@
 import {merge,collect,shift,periodState} from '../assets/js/daybook.js';
-import {decideSchedule,scheduleStore,kinds} from './policy.js';
+import {decideSchedule,scheduleStore,kinds} from './policy.js?v=34';
 import {tokyoDateKey} from './timetable-dates.js?v=3';
 const $=id=>document.getElementById(id);
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
@@ -145,6 +145,25 @@ export function setup(render,mark=()=>{}){
   const x=button.getBoundingClientRect().left-group.getBoundingClientRect().left+group.scrollLeft;
   group.style.setProperty('--day-left',x+'px');
  }
+ // Keep the selected day discoverable when browsing beyond the four visible dates.
+ const returnDay=$('return-day');
+ function updateReturnDay(){
+  const button=group.querySelector('[aria-pressed=true]');
+  if(!button||!selected||!group.clientWidth){returnDay.hidden=true;return}
+  const box=group.getBoundingClientRect(),rect=button.getBoundingClientRect();
+  const left=rect.right-rect.width/2<box.left;
+  returnDay.hidden=!left&&rect.left+rect.width/2<=box.right;
+  if(!returnDay.hidden){
+   const label=selected.date+'に戻る';
+   const text=left?'← '+label:label+' →';
+   if(returnDay.textContent!==text)returnDay.textContent=text;
+  }
+ }
+ returnDay.onclick=()=>{
+  scrollToDay();
+  group.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+ };
+ group.addEventListener('scroll',updateReturnDay,{passive:true});
  function scrollToDay(){
   if(!group.clientWidth)return;
   const button=group.querySelector('[aria-pressed=true]');
@@ -153,6 +172,7 @@ export function setup(render,mark=()=>{}){
   const delta=Math.min(0,rect.left-viewport.left)+Math.max(0,rect.right-viewport.right);
   if(Math.abs(delta)>.5)group.scrollLeft+=delta;
   positionMarker(button);
+  updateReturnDay();
   focusDay=false;
  }
  document.addEventListener('tabchange',()=>{if(focusDay)scrollToDay()});
@@ -173,12 +193,13 @@ export function setup(render,mark=()=>{}){
   visible=days;currentKind=kind;pendingNext=pending;
   $('candidate').hidden=!candidate;
   $('candidate').onclick=candidate?()=>pick(candidate.key):null;
-  $('candidate').textContent=candidate?'次の入力を見る（'+candidate.date+'）':'';
+  $('candidate').textContent=candidate?candidate.date+'の記載を見る →':'';
   $('day-status').textContent=[
    day&&day.key>today&&!['off','event'].includes(kind)?day.date+'（'+day.weekday+'）を表示中':'',
    pending?'次の授業日は未確認です':''
   ].filter(Boolean).join(' · ');
   if(!day){
+   returnDay.hidden=true;
    prev.disabled=next.disabled=true;
    $('selected-date').textContent='';
    focusDay=false;
@@ -213,7 +234,8 @@ export function setup(render,mark=()=>{}){
   });
   if(anchor?.isConnected)group.scrollLeft+=anchor.getBoundingClientRect().left-before;
   else group.scrollLeft=group.querySelector('[aria-pressed=true]').offsetLeft;
-  if(focusDay)scrollToDay();else positionMarker(group.querySelector('[aria-pressed=true]'));
+  if(focusDay)scrollToDay();
+  else{positionMarker(group.querySelector('[aria-pressed=true]'));updateReturnDay()}
   $('past-note').textContent=day.key<today||!live.some(d=>d.key===day.key)?'保存した時間割 · '+day.date+'（'+day.weekday+'）':'';
   $('week').textContent=day.week;
   $('selected-date').textContent=day.date+'（'+day.weekday+'曜日）';

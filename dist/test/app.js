@@ -1,6 +1,6 @@
-import {decorateDay,compareLessons,transitionDay} from './portal.js?v=33';
-import {setup} from './schedule-ui.js?v=33';
-import {noticeDay,scheduleOK,noticesOK,newest} from './policy.js';
+import {decorateDay,compareLessons,transitionDay} from './portal.js?v=34';
+import {setup} from './schedule-ui.js?v=34';
+import {noticeDay,scheduleOK,noticesOK,newest} from './policy.js?v=34';
 import {mark} from './usage.js';
 import {parseDays} from './timetable-dates.js?v=3';
 export {parseDays} from './timetable-dates.js?v=3';
@@ -40,6 +40,10 @@ if(chosen.kind==='off'||chosen.kind==='event'){
  const summary=el('li',undefined,'day-summary');
  if(!$('plan').classList.contains('vacation')){
   summary.append(el('strong',chosen.kind==='off'?'休業日':'行事日'),chosen.date+'（'+chosen.weekday+'）');
+  if($('past-note').textContent){
+   summary.append(el('small','保存分'));
+   $('past-note').textContent='';
+  }
  }
  const original=entries.map(l=>l.subject).join('\n');
  if(original){
@@ -68,7 +72,7 @@ function updateNotices(chosen){
  plan.querySelector('span').textContent=plan.hidden?'':vacation?
   vacation[1]+'休業　'+Number(vacation[2])+'月'+Number(vacation[3])+'日まで':text;
  const mismatch=day&&chosen&&day.key!==chosen.key;
- $('notice-context').textContent=mismatch?'選択した日とは別の日の連絡です。':'';
+ $('notice-context').textContent=mismatch?'選択中の'+chosen.date+'とは別の日の連絡です。':'';
  const links=noticesData?.links?.['連絡']??{};
  const version=JSON.stringify([rows,links,refError,checked,Boolean(vacation)]);
  if(version===noticeVersion)return;
