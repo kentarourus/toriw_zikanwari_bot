@@ -1,4 +1,4 @@
-import {scheduleStore} from './policy.js?v=34';
+import {scheduleStore} from './policy.js?v=35';
 import {parseDays,tokyoDateKey} from './timetable-dates.js?v=3';
 
 const edits=new Map();
@@ -17,6 +17,8 @@ export function compareLessons(before,after){
   for(const lesson of day.lessons){
    const was=old.lessons.find(l=>l.period===lesson.period)?.subject;
    if(was===undefined||was===lesson.subject)continue;
+   const prior=edits.get(id(day.key,lesson.period));
+   if(prior?.was===was&&prior.now===lesson.subject)continue;
    edits.set(id(day.key,lesson.period),{was,now:lesson.subject,fresh:true});
   }
  }
@@ -62,7 +64,38 @@ export function transitionDay(day){
   list.dataset.day=day.key;
  }
 }
-export function decorateDay(day){
+// Keep a disclosure tied to this exact edit. A new edit gets a new object.
+const revisions=new WeakMap();
+export function rememberRevisions(){
+ let focused;
+ for(const panel of document.querySelectorAll('#lessons .revision')){
+  const change=revisions.get(panel);
+  if(!change)continue;
+  change.open=panel.open;
+  if(panel.contains(document.activeElement))focused=change;
+ }
+ return focused;
+}
+const room=/^(?:第?[0-9０-９一二三四五六七八九]*教室|講堂|図書室|体育館|[^\s、。]{1,12}(?:教室|実習室|実験室|教場))$/u;
+export function describeChange(was,now){
+ const [before,...notes]=was.split(/\r?\n/);
+ const [after,...next]=now.split(/\r?\n/);
+ const previousRoom=notes.length===1&&room.test(notes[0]);
+ const newRoom=next.length===1&&room.test(next[0]);
+ if(before!==after){
+  return {label:!before?'教科を追加':!after?'記載を削除':before+'から変更',
+   prior:was||'未登録',current:(now||'未登録')+(after&&previousRoom&&!next.length?'（教室の記載なし）':'')};
+ }
+ return {label:previousRoom&&newRoom?'教室変更':'注記変更',prior:notes.join('\n')||'記載なし',current:next.join('\n')||'記載なし'};
+}
+function changeLine(label,content){
+ const line=document.createElement('div');
+ const key=document.createElement('span');
+ key.textContent=label;
+ line.append(key,content);
+ return line;
+}
+export function decorateDay(day,focusedRevision){
  const list=document.getElementById('lessons');
  if(!observed){
   // The shared scheduler replaces state badges at the minute boundary and on resume.
@@ -74,29 +107,39 @@ export function decorateDay(day){
  selectedKey=day.kind==='classes'?day.key:null;
  for(const lesson of day.lessons){
   const change=edits.get(id(day.key,lesson.period));
-  let row=list.children[lesson.period-1];
-  if(row?.querySelector('.period'))row.dataset.period=lesson.period;
   if(!change||change.now!==lesson.subject)continue;
-  if(!row?.querySelector('.period')){
+  let target=list.querySelector('li[data-period="'+lesson.period+'"]');
+  if(!target){
    list.querySelector('.empty')?.remove();
-   row=document.createElement('li');
+   target=document.createElement('li');
+   target.dataset.period=lesson.period;
    const period=document.createElement('span');
    period.className='period';period.textContent=lesson.period+'限';
    const detail=document.createElement('div');detail.className='lesson-detail';
    detail.textContent='未登録';
-   row.append(period,detail);list.append(row);
+   target.append(period,detail);list.append(target);
   }
   const panel=document.createElement('details');
   panel.className='revision';
   const tag=document.createElement('summary');
-  const labels=row.querySelectorAll('.change-label');
-  if(labels.length)tag.append(...labels);
-  else tag.textContent='変更';
-  const prior=document.createElement('span');
-  prior.textContent='変更前　'+(change.was||'未登録');
-  panel.append(tag,prior);row.querySelector('.lesson-detail').append(panel);
+  const delta=describeChange(change.was,change.now);
+  tag.textContent=delta.label;
+  const content=document.createElement('div');
+  content.className='revision-body';
+  content.append(changeLine('変更前',delta.prior),changeLine('変更後',delta.current));
+  const labels=target.querySelectorAll('.change-label');
+  if(labels.length){
+   const marks=document.createElement('div');
+   marks.append(...labels);
+   content.append(changeLine('シートの印',marks));
+  }
+  panel.append(tag,content);
+  panel.open=Boolean(change.open);
+  revisions.set(panel,change);
+  target.append(panel);
+  if(focusedRevision===change)tag.focus({preventScroll:true});
   if(change.fresh){
-   row.classList.add('revised');
+   target.classList.add('revised');
    change.fresh=false;
   }
  }

@@ -1,6 +1,6 @@
-import {decorateDay,compareLessons,transitionDay} from './portal.js?v=34';
-import {setup} from './schedule-ui.js?v=34';
-import {noticeDay,scheduleOK,noticesOK,newest} from './policy.js?v=34';
+import {decorateDay,compareLessons,transitionDay,rememberRevisions} from './portal.js?v=35';
+import {setup} from './schedule-ui.js?v=35';
+import {kinds,noticeDay,scheduleOK,noticesOK,newest} from './policy.js?v=35';
 import {mark} from './usage.js';
 import {parseDays} from './timetable-dates.js?v=3';
 export {parseDays} from './timetable-dates.js?v=3';
@@ -23,6 +23,7 @@ function render(){
 // A rolling date range can remove the focused day during a refresh.
 const days=$('days');
 const focusedDay=days.contains(document.activeElement)?document.activeElement.getAttribute('aria-label'):null;
+const focusedRevision=rememberRevisions();
 const chosen=book.show(data);
 updateNotices(chosen);
 if(!chosen)return;
@@ -40,10 +41,6 @@ if(chosen.kind==='off'||chosen.kind==='event'){
  const summary=el('li',undefined,'day-summary');
  if(!$('plan').classList.contains('vacation')){
   summary.append(el('strong',chosen.kind==='off'?'休業日':'行事日'),chosen.date+'（'+chosen.weekday+'）');
-  if($('past-note').textContent){
-   summary.append(el('small','保存分'));
-   $('past-note').textContent='';
-  }
  }
  const original=entries.map(l=>l.subject).join('\n');
  if(original){
@@ -55,26 +52,63 @@ if(chosen.kind==='off'||chosen.kind==='event'){
  return;
 }
 if(!entries.length)$('lessons').append(el('li','この日の授業はシートに登録されていません。','empty'));
-else{const last=chosen.lessons.findLastIndex(l=>l.subject);const legend=chosen.legend;for(const l of chosen.lessons.slice(0,last+1)){const item=el('li',undefined,l.subject?'':'blank');const style=l.style;const [name,...notes]=l.subject.split(/\r?\n/);
-const subject=el('span',name||'未登録','subject');
-if(notes.length)subject.append(el('small',notes.join('\n')));const details=el('div',undefined,'lesson-detail');details.append(subject);for(const entry of labelsFor(style,legend)){const label=el('span',entry.label,'change-label');applyColor(label,entry);details.append(label);}item.append(el('span',`${l.period}限`,'period'),details);$('lessons').append(item);}}
+else{
+ const last=chosen.lessons.findLastIndex(l=>l.subject);
+ for(const lesson of chosen.lessons.slice(0,last+1)){
+  const row=el('li',undefined,lesson.subject?'':'blank');
+  row.dataset.period=lesson.period;
+  const [name,...notes]=lesson.subject.split(/\r?\n/);
+  const subject=el('span',name||'未登録','subject');
+  if(notes.length)subject.append(el('small',notes.join('\n')));
+  const details=el('div',undefined,'lesson-detail');
+  details.append(subject);
+  for(const entry of labelsFor(lesson.style,chosen.legend)){
+   const label=el('span',entry.label,'change-label');
+   applyColor(label,entry);
+   details.append(label);
+  }
+  row.append(el('span',lesson.period+'限','period'),details);
+  $('lessons').append(row);
+ }
+}
 
 book.highlight();
-decorateDay(chosen);
+decorateDay(chosen,focusedRevision);
+}
+// Only a continuous run of confirmed days off may inherit the notice's end date.
+export function vacationPeriod(day,text){
+ const m=text.normalize('NFKC').match(/^(春季|夏季|冬季|冬期|夏期)休業\s*\(?\s*[~〜]\s*(\d{1,2})[\/月](\d{1,2})日?\s*\)?$/);
+ if(!day||!m)return null;
+ const month=Number(m[2]),date=Number(m[3]);
+ const year=Number(day.key.slice(0,4))+(month<Number(day.key.slice(5,7))?1:0);
+ const end=year+'-'+String(month).padStart(2,'0')+'-'+String(date).padStart(2,'0');
+ if(!noticeDay(year+'年'+month+'月'+date+'日')||end<day.key)return null;
+ const confirmed=new Set();
+ for(let t=Date.parse(end);;t-=86400000){
+  const key=new Date(t).toISOString().slice(0,10);
+  if(kinds[key]!=='off')break;
+  confirmed.add(key);
+ }
+ return {name:m[1]+'休業',until:month+'月'+date+'日まで',includes:key=>confirmed.has(day.key)&&confirmed.has(key)};
 }
 function updateNotices(chosen){
  const rows=noticesData?.sheets?.['連絡']??[];
  const day=noticeDay(cell(rows,0,1));
  const plan=$('plan'),text=cell(rows,3,2);
- plan.hidden=!day||day.key!==chosen?.key||!text;
- const vacation=!plan.hidden&&chosen.kind==='off'&&text.normalize('NFKC').match(/^(春季|夏季|冬季|冬期|夏期)休業\s*\(?\s*[~〜]\s*(\d{1,2})[\/月](\d{1,2})日?\s*\)?$/);
- plan.classList.toggle('vacation',Boolean(vacation));
- plan.querySelector('span').textContent=plan.hidden?'':vacation?
-  vacation[1]+'休業　'+Number(vacation[2])+'月'+Number(vacation[3])+'日まで':text;
+ const vacation=vacationPeriod(day,text);
+ const inBreak=chosen?.kind==='off'&&vacation?.includes(chosen.key);
+ plan.hidden=!inBreak&&(!day||day.key!==chosen?.key||!text);
+ plan.classList.toggle('vacation',Boolean(inBreak));
+ const title=plan.querySelector('span');
+ title.textContent=plan.hidden?'':text;
+ if(inBreak){
+  title.replaceChildren(el('small',chosen.date+'（'+chosen.weekday+'）　休業日'),
+   el('strong',vacation.name+'　'+vacation.until));
+ }
  const mismatch=day&&chosen&&day.key!==chosen.key;
  $('notice-context').textContent=mismatch?'選択中の'+chosen.date+'とは別の日の連絡です。':'';
  const links=noticesData?.links?.['連絡']??{};
- const version=JSON.stringify([rows,links,refError,checked,Boolean(vacation)]);
+ const version=JSON.stringify([rows,links,refError,checked]);
  if(version===noticeVersion)return;
  noticeVersion=version;
  renderRelatedLinks(rows,links);
@@ -83,7 +117,7 @@ function updateNotices(chosen){
   $('notice-content').textContent=!checked?'連絡を確認中…':refError?'元のシートの参照エラー（#REF!）で連絡を表示できません。':'連絡を取得できませんでした。更新するか、元のシートをご確認ください。';
   return;
  }
- renderNotices(rows,day,Boolean(vacation));
+ renderNotices(rows,day,vacation);
 }
 function renderRelatedLinks(rows,links){
  const entries=[
@@ -100,7 +134,7 @@ function renderRelatedLinks(rows,links){
   link.hidden=false;
  }
 }
-function renderNotices(rows,day,summaryShown){
+function renderNotices(rows,day,vacation){
  $('notice-date').textContent=day?day.label+'の連絡':'連絡日未確認';
  const root=$('notice-content');
 const previous=new Map([...root.querySelectorAll('details')].map(d=>[d.querySelector('summary').textContent,d.open]));
@@ -128,11 +162,12 @@ if(section!=='plan'&&entries.length){
 root.append(block);};
 const sourceStatus=cell(rows,0,0);
 if(sourceStatus&&!/^\d+$/.test(sourceStatus))root.append(el('p',sourceStatus,'notice-status'));
-if(!summaryShown&&cell(rows,3,2))add('plan',day?day.label+'の予定':'予定（日付未確認）',[cell(rows,3,2)]);
-if(summaryShown){
+if(!vacation&&cell(rows,3,2))add('plan',day?day.label+'の予定':'予定（日付未確認）',[cell(rows,3,2)]);
+if(vacation){
+ add('plan',day.label+'の予定',[vacation.name+'　'+vacation.until]);
  const original=el('details');
- original.append(el('summary',day.label+'の予定（原文）'),el('p',cell(rows,3,2)));
- root.append(original);
+ original.append(el('summary','シートの原文'),el('p',cell(rows,3,2)));
+ root.lastElementChild.append(original);
 }
 const start=root.childElementCount;
 add('class','クラスの連絡',rows.slice(3).map(r=>String(r[11]??'').trim()).filter(v=>v&&!/^[\s・提出物入力行事等]+$/.test(v)));

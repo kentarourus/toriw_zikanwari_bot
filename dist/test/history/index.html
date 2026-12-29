@@ -7,19 +7,20 @@
  <title>変更履歴｜時間割bot テスト版</title>
  <script>
  // Match the timetable on first paint, without changing its saved preferences.
- function applyAppearance(){
+ function applyAppearance(phase){
   const root=document.documentElement;
   try{
    const {color,mode}=JSON.parse(localStorage.getItem('toriw-test-appearance-v2'))||{};
    const hour=(new Date().getUTCHours()+9)%24;
    root.dataset.color=['iris','wine'].includes(color)?color:'green';
-   root.classList.toggle('dark',mode==='dark'||(mode!=='light'&&(hour<7||hour>=17)));
+   const dim=phase?phase!=='day':hour<7||hour>=17;
+   root.classList.toggle('dark',mode==='dark'||(mode!=='light'&&dim));
   }catch{root.classList.toggle('dark',matchMedia('(prefers-color-scheme:dark)').matches)}
  }
  applyAppearance();
  </script>
- <link rel="stylesheet" href="./history.css?v=2">
- <script type="module" src="./history.js?v=2"></script>
+ <link rel="stylesheet" href="./history.css?v=3">
+ <script type="module" src="./history.js?v=3"></script>
 </head>
 <body>
  <header class="top">
@@ -72,6 +73,12 @@
     <strong id="full-title"></strong>
     <p id="description"></p>
     <p class="hint">見本の「更新」で3限の教科が変わります。操作は普段の設定や集計に影響しません。</p>
+    <label id="example" hidden>更新の見本
+     <select id="scenario">
+      <option value="linked-notice-sample">教科・印・連絡が一緒に変わる</option>
+      <option value="mismatch">教科だけが変わる</option>
+     </select>
+    </label>
     <a class="diff" target="_blank" rel="noopener noreferrer">GitHubで差分を見る ↗</a>
    </details>
    <div class="screen">

@@ -1,10 +1,12 @@
-import {merge,collect,shift,periodState} from '../assets/js/daybook.js';
-import {decideSchedule,scheduleStore,kinds} from './policy.js?v=34';
+import {merge,collect,shift} from '../assets/js/daybook.js';
+import {decideSchedule,scheduleStore,kinds} from './policy.js?v=35';
+import {draftTimes,hasTimes,periodHints} from './periods.js?v=35';
 import {tokyoDateKey} from './timetable-dates.js?v=3';
 const $=id=>document.getElementById(id);
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const clock=()=>new Date(Date.now()+32400000).toISOString().slice(11,16);
+const timestamp=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',dateStyle:'short',timeStyle:'short'});
 export function setup(render,mark=()=>{}){
  const path=new URL(document.body.dataset.snapshot,location.href);
  path.pathname=path.pathname.replace(/([^/]+\.json)$/,'history-$1');
@@ -58,6 +60,7 @@ export function setup(render,mark=()=>{}){
   }
  }
  const dateSchedule=()=>store+':slots:'+tokyoDateKey();
+ const todaysTimes=()=>read(dateSchedule(),null)??prefs.normal;
  function motion(){
   document.body.dataset.animation=prefs.motion?'on':'off';
   document.dispatchEvent(new Event('scenerychange'));
@@ -68,6 +71,31 @@ export function setup(render,mark=()=>{}){
   line.innerHTML='<span>'+i+'限</span><input type="time" aria-label="'+i+'限開始"><input type="time" aria-label="'+i+'限終了">';
   rows.append(line);
  }
+ // The optional calculator must not prevent saving independently edited time fields.
+ const calculator=document.createElement('form');
+ calculator.id='time-helper';
+ dialog.append(calculator);
+ const bulk=document.createElement('details');
+ bulk.id='bulk-times';
+ bulk.innerHTML=`<summary>授業時刻を一括入力</summary>
+ <label>1限の開始<input id="bulk-start" type="time" form="time-helper" required></label>
+ <label>授業時間（分）<input id="bulk-duration" type="number" min="1" inputmode="numeric" form="time-helper" value="50" required></label>
+ <label>休憩時間（分）<input id="bulk-break" type="number" min="0" inputmode="numeric" form="time-helper" value="10" required></label>
+ <button type="submit" form="time-helper" id="fill-times">8限まで下書きに反映</button>
+ <p id="bulk-message" role="status"></p>`;
+ rows.before(bulk);
+ calculator.onsubmit=e=>{
+  e.preventDefault();
+  const slots=draftTimes($('bulk-start').value,$('bulk-duration').valueAsNumber,
+   $('bulk-break').valueAsNumber,rows.childElementCount);
+  if(!slots){
+   $('bulk-message').textContent='8限の終了が翌日になります。開始時刻や分数を見直してください。';
+   return;
+  }
+  drafts[activeMode]=slots;
+  loadTimes(activeMode);
+  $('bulk-message').textContent='昼休みや短縮授業の時刻を下の欄で調整してから、設定を保存してください。';
+ };
  // Keep both drafts inside this dialog session. A day change must not move today's override to tomorrow.
  let drafts,activeMode,specialKey;
  function captureTimes(){
@@ -77,15 +105,46 @@ export function setup(render,mark=()=>{}){
   activeMode=form.mode.value=mode;
   const slots=drafts[mode];
   rows.querySelectorAll('input').forEach((el,i)=>el.value=slots[Math.floor(i/2)]?.[i%2]||'');
+  $('bulk-message').textContent='';
   $('time-error').textContent='';
  }
- form.mode.onchange=()=>{captureTimes();loadTimes(form.mode.value)};
- $('gear').onclick=()=>{
+ function chooseMode(mode){
+  loadTimes(mode);
+  calculator.reset();
+  $('bulk-start').value=drafts[mode][0]?.[0]||'';
+ }
+ form.mode.onchange=()=>{captureTimes();chooseMode(form.mode.value)};
+ function openSettings(){
   for(const k of ['start','cutoff','history'])form.elements[k].value=prefs[k];
   for(const k of ['highlight','motion'])form.elements[k].checked=prefs[k];
   specialKey=dateSchedule();
   drafts={normal:prefs.normal,special:read(specialKey,[])};
-  loadCalendar();loadTimes(drafts.special.length?'special':'normal');dialog.showModal();
+  loadCalendar();chooseMode(drafts.special.length?'special':'normal');dialog.showModal();
+ }
+ $('gear').onclick=openSettings;
+ const prompt=document.createElement('button');
+ prompt.type='button';prompt.id='time-prompt';prompt.hidden=true;
+ prompt.textContent='授業時刻を設定';
+ prompt.setAttribute('aria-haspopup','dialog');
+ $('lessons').before(prompt);
+ const promptKey=store+':time-prompt';
+ let prompted=read(promptKey,false),promptDay;
+ function updatePrompt(day,kind,today){
+  const eligible=prefs.highlight&&kind==='classes'&&day.key>=today&&
+   day.lessons.some(l=>l.subject?.trim())&&!hasTimes(day.key===today?todaysTimes():prefs.normal);
+  if(!eligible||day.key!==promptDay)promptDay=null;
+  if(eligible&&!prompted){
+   prompted=true;promptDay=day.key;save(promptKey,true);
+  }
+  prompt.hidden=!promptDay;
+ }
+ prompt.onclick=()=>{
+  promptDay=null;prompt.hidden=true;
+  openSettings();
+  rows.closest('details').open=true;
+  bulk.open=true;
+  bulk.querySelector('summary').focus();
+  dialog.addEventListener('close',()=>$('gear').focus({preventScroll:true}),{once:true});
  };
  $('close-options').onclick=()=>dialog.close();
  form.onsubmit=e=>{
@@ -96,7 +155,7 @@ export function setup(render,mark=()=>{}){
    for(const [i,[a,b]] of drafts[mode].entries()){
     if(!a&&!b)continue;
     if(!a||!b||a>=b||a<end){
-     loadTimes(mode);
+     chooseMode(mode);
      rows.closest('details').open=true;
      const label=form.mode.selectedOptions[0].textContent;
      $('time-error').textContent=label+'の'+(i+1)+'限の開始・終了時刻を重ならないように入力してください。';
@@ -147,10 +206,17 @@ export function setup(render,mark=()=>{}){
  }
  // Keep the selected day discoverable when browsing beyond the four visible dates.
  const returnDay=$('return-day');
+ let stripWidth=0,leadingDay;
  function updateReturnDay(){
   const button=group.querySelector('[aria-pressed=true]');
   if(!button||!selected||!group.clientWidth){returnDay.hidden=true;return}
   const box=group.getBoundingClientRect(),rect=button.getBoundingClientRect();
+  // Preserve the nearest leading date, not a pixel offset from the old layout.
+  if(stripWidth===box.width){
+   const first=group.firstElementChild;
+   const step=first.nextElementSibling?.getBoundingClientRect().left-first.getBoundingClientRect().left;
+   leadingDay=step?group.children[Math.round(group.scrollLeft/step)]??first:first;
+  }
   const left=rect.right-rect.width/2<box.left;
   returnDay.hidden=!left&&rect.left+rect.width/2<=box.right;
   if(!returnDay.hidden){
@@ -177,7 +243,15 @@ export function setup(render,mark=()=>{}){
  }
  document.addEventListener('tabchange',()=>{if(focusDay)scrollToDay()});
  new ResizeObserver(()=>{
-  if(selected&&group.clientWidth)scrollToDay();
+  const width=group.getBoundingClientRect().width;
+  if(!width||stripWidth===width)return;
+  stripWidth=width;
+  if(!selected)return;
+  if(leadingDay?.isConnected){
+   group.scrollLeft=leadingDay.getBoundingClientRect().left-group.firstElementChild.getBoundingClientRect().left;
+   positionMarker(group.querySelector('[aria-pressed=true]'));
+   updateReturnDay();
+  }else scrollToDay();
  }).observe(group);
  function decide(today,now){
   return decideSchedule({today,clock:now,prefs,manual,archive,live,calendar});
@@ -191,12 +265,13 @@ export function setup(render,mark=()=>{}){
   if(revision!==lastSaved){save(store,archive);lastSaved=revision}
   const {days,chosen:day,pending,candidate,kind}=decide(today,now);
   visible=days;currentKind=kind;pendingNext=pending;
+  updatePrompt(day,kind,today);
   $('candidate').hidden=!candidate;
   $('candidate').onclick=candidate?()=>pick(candidate.key):null;
   $('candidate').textContent=candidate?candidate.date+'の記載を見る →':'';
   $('day-status').textContent=[
    day&&day.key>today&&!['off','event'].includes(kind)?day.date+'（'+day.weekday+'）を表示中':'',
-   pending?'次の授業日は未確認です':''
+   pending?'次の授業日はまだ確認できません':''
   ].filter(Boolean).join(' · ');
   if(!day){
    returnDay.hidden=true;
@@ -236,7 +311,8 @@ export function setup(render,mark=()=>{}){
   else group.scrollLeft=group.querySelector('[aria-pressed=true]').offsetLeft;
   if(focusDay)scrollToDay();
   else{positionMarker(group.querySelector('[aria-pressed=true]'));updateReturnDay()}
-  $('past-note').textContent=day.key<today||!live.some(d=>d.key===day.key)?'保存した時間割 · '+day.date+'（'+day.weekday+'）':'';
+  const saved=day.key<today||!live.some(d=>d.key===day.key);
+  $('past-note').textContent=saved?'保存分 · '+timestamp.format(new Date(day.capturedAt))+' 取得':'';
   $('week').textContent=day.week;
   $('selected-date').textContent=day.date+'（'+day.weekday+'曜日）';
   return {...day,kind};
@@ -245,12 +321,24 @@ export function setup(render,mark=()=>{}){
   $('lessons').querySelectorAll('.lesson-state').forEach(n=>n.remove());
   $('lessons').querySelectorAll('.current-period').forEach(n=>n.classList.remove('current-period'));
   if(!prefs.highlight||selected?.key!==tokyoDateKey()||currentKind!=='classes')return;
-  const slots=read(dateSchedule(),null)??prefs.normal;
-  const {active,next}=periodState(selected,clock(),slots);
+  const {active,next,untimed,upcoming,start}=periodHints(selected,clock(),todaysTimes());
   for(const [i,node] of [...$('lessons').children].entries()){
-   if(i+1!==active&&i+1!==next)continue;
+   if(i+1!==active&&i+1!==next&&i+1!==upcoming)continue;
    const label=document.createElement('small');
-   label.className='lesson-state';label.textContent=i+1===active?'授業中':'次の授業';
+   label.className='lesson-state';
+   if(i+1===upcoming){
+    const [hour,minute]=start.split(':');
+    label.classList.add('known-start');
+    label.textContent=Number(hour)+'時'+(minute==='00'?'':minute+'分')+'開始';
+   }else if(i+1===active)label.textContent='授業中';
+   else{
+    label.textContent='次の授業';
+    if(untimed){
+     label.classList.add('untimed');
+     const note=document.createElement('span');
+     note.textContent='時刻未設定';label.append(note);
+    }
+   }
    node.classList.toggle('current-period',i+1===active);
    node.append(label);
   }
@@ -276,5 +364,5 @@ export function setup(render,mark=()=>{}){
   if(!Array.isArray(days))return;
   archive=merge(tokyoDateKey(),archive,days);focusDay=true;render();
  }).catch(()=>{});
- return {show,highlight};
+ return {show,highlight,schedule:()=>({days:visible,calendar,slots:todaysTimes()})};
 }

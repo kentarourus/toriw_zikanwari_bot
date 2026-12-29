@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="modulepreload" href="./schedule-ui.js?v=34">
+<link rel="modulepreload" href="./schedule-ui.js?v=35">
 <link rel="modulepreload" href="./landscape.js?v=34">
 <link rel="modulepreload" href="./typography.js?v=34">
 <link rel="modulepreload" href="../assets/js/daybook.js">
@@ -11,7 +11,9 @@
 <link rel="modulepreload" href="../assets/js/colors.js">
 <link rel="modulepreload" href="../assets/js/navigation.js">
 <link rel="modulepreload" href="../assets/js/usage.js">
-<link rel="modulepreload" href="./weather.js?v=33">
+<link rel="modulepreload" href="./weather.js?v=35">
+<link rel="modulepreload" href="./forecast.js?v=35">
+<link rel="modulepreload" href="./periods.js?v=35">
 <link rel="modulepreload" href="./usage.js">
 <link rel="modulepreload" href="./colors.js">
 <link rel="modulepreload" href="./notices.js">
@@ -51,10 +53,10 @@ window.testAppearance=(()=>{
 })();
 </script>
 <link rel="preload" as="style" href="style.css?v=25">
-<link rel="preload" as="style" href="portal.css?v=34">
-<link rel="modulepreload" href="portal.js?v=34">
-<script type="module" src="app.js?v=34"></script>
-<script type="module" src="view.js?v=34"></script>
+<link rel="preload" as="style" href="portal.css?v=35">
+<link rel="modulepreload" href="portal.js?v=35">
+<script type="module" src="app.js?v=35"></script>
+<script type="module" src="view.js?v=35"></script>
 <link rel="preload" as="style" href="../assets/styles/daybook.css">
 </head>
 <body data-sheet-id="1H4x9oAtptNot0MAiy-uahZb0Cp6czbAjat3g28bqP98" data-sheet-url="https://docs.google.com/spreadsheets/d/1H4x9oAtptNot0MAiy-uahZb0Cp6czbAjat3g28bqP98/edit" data-snapshot="../data/2-3.json" data-tab="schedule">
@@ -71,7 +73,7 @@ window.testAppearance=(()=>{
 </script>
 <link rel="stylesheet" href="style.css?v=25">
 <link rel="stylesheet" href="../assets/styles/daybook.css">
-<link rel="stylesheet" href="portal.css?v=34">
+<link rel="stylesheet" href="portal.css?v=35">
 <header><div class="bar">
 <a href="https://kentarourus.github.io/toriw_zikanwari_bot/" class="home" aria-label="クラス一覧"><i data-icon="grid"></i><span>クラス<span>一覧</span></span></a>
 <a href="./history/" class="version-history" aria-label="テスト版の変更履歴" title="テスト版の変更履歴">
@@ -107,6 +109,7 @@ window.testAppearance=(()=>{
  <div id="hours"></div>
  <div class="weather-row"><small id="stamp"></small><button id="retry">再取得</button></div>
  <div class="weather-row"><strong>景色のプレビュー</strong><button id="auto">自動に戻す</button></div>
+ <small id="scene-note" hidden></small>
   <button id="play-season" type="button" aria-describedby="star-name"><canvas id="sample" aria-hidden="true"></canvas></button>
  <div class="scene-caption"><small id="star-name" aria-live="polite"></small><small id="effect"></small></div>
  <div id="selectors">
@@ -143,9 +146,9 @@ window.testAppearance=(()=>{
  <button id="gear" aria-label="時間割の設定" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/></svg></button>
 </div>
 <nav id="days" aria-label="日付"></nav>
-<div class="day-context"><span id="day-status"></span><button id="candidate" hidden></button></div>
 <h3 id="selected-date" class="sr"></h3>
 <button id="plan" hidden><i data-icon="calendar"></i><span></span><i data-icon="right"></i></button>
+<div class="day-context"><span id="day-status"></span><button id="candidate" hidden></button></div>
 <p id="schedule-source" class="source-note"></p><p id="past-note"></p><ol id="lessons"></ol>
 </section>
 <div class="side">

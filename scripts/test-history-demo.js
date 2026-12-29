@@ -33,6 +33,14 @@
  document.addEventListener('click',event=>{
   if(!event.target.closest('#refresh:not([aria-disabled="true"]):enabled'))return;
   rows[7][4]=rows[7][4]==='公共'?'英語\n第2教室':'公共';
+  // The original fixture deliberately keeps the old mark and notice.
+  // Only the new, linked example changes all three sample fields together.
+  if(window.name==='linked-notice-sample'){
+   const wasChanged=rows[7][4]==='公共';
+   notices[3][11]=wasChanged?'3限は英語から公共に変更です。':'英語の授業は第2教室で行います。';
+   if(wasChanged)delete sample.formats.時間割.E8;
+   else sample.formats.時間割.E8=changed;
+  }
   sample.capturedAt=new Date().toISOString();
  },true);
  const weather={

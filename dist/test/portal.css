@@ -90,7 +90,14 @@ h1 span{font-weight:650;font-size:.46em}
 .day-summary details{font-size:14px;color:var(--muted);margin-top:6px}
 #lessons .day-summary summary{justify-content:flex-start;gap:6px}
 #notice-content>.no-notices{color:var(--muted);font-size:14px;margin:10px 0}
-#plan.vacation{display:flex}
+#plan.vacation{display:flex;padding:14px 16px;gap:12px;border-radius:13px;margin:0 0 8px}
+#plan.vacation small,#plan.vacation strong{display:block}
+#plan.vacation strong{color:var(--ink);font-size:clamp(18px,4.8vw,21px);margin-top:2px;line-height:1.5}
+#plan.vacation small{font-size:13px}
+#plan.vacation+.day-context{margin-bottom:5px}
+#notice-content .notice-block details p{font-size:14px;color:var(--muted);font-weight:400}
+#notice-content .notice-block:has(details p)>p{font-weight:650;font-size:17px}
+#notice-content .notice-block:has(>p)>details>summary{font-size:13px;font-weight:500;justify-content:start;gap:6px;min-height:40px}
 .day-summary .schedule-entry{white-space:pre-line}
 #days button:active{transform:none}
 #days [aria-pressed=true] strong{background:none}
@@ -116,10 +123,14 @@ h1 span{font-weight:650;font-size:.46em}
 .ended .subject:not([style]),.blank .subject,.empty{color:var(--muted)}
 .lesson-state{font-size:12px;font-weight:600}
 #lessons li:not(.current-period) .lesson-state::before{content:"";display:inline-block;border-radius:50%;width:6px;height:6px;background:currentColor;margin-right:6px;vertical-align:2px}
-.revision summary{font-size:12px;border-radius:6px;padding:0 7px;gap:3px;background:var(--tint)}
-.revision[open]{width:100%}
-.revision[open] summary{width:max-content}
-.revision span{display:block;font-size:13px;color:var(--muted);white-space:pre-line}
+#lessons li:has(.revision){display:grid;grid-template-columns:auto minmax(0,1fr) auto;row-gap:5px}
+li:has(.revision)>.lesson-state{grid-column:3;grid-row:1}
+.revision{grid-column:2/-1;min-width:0}
+.revision summary{width:fit-content;font-size:13px;border-radius:8px;padding:0 9px;gap:5px;background:var(--tint)}
+.revision-body{font-size:14px;line-height:1.6;margin:6px 0 2px}
+.revision-body>div{display:grid;grid-template-columns:5em minmax(0,1fr);gap:6px;padding:4px 0;overflow-wrap:anywhere;white-space:pre-line}
+.revision-body>div>span{font-size:13px;color:var(--muted)}
+.revision .change-label{display:inline-block;margin-right:4px}
 .notice-block:last-child,#related-links a:last-child{border:0;padding-bottom:4px}
 .notice-block p,#related-links a{line-height:1.7}
 #related-links a{gap:12px}
@@ -200,8 +211,6 @@ h1 span{font-weight:650;font-size:.46em}
 .hero canvas{animation:reveal .6s var(--ease)}
 #lessons .empty{font-size:14px}
 #lessons li:not(.current-period).just-started{animation:none}
-#lessons li:has(.revision[open]){align-items:flex-start}
-#lessons li:has(.revision[open]) .period{line-height:28px}
 #lessons.first-day{animation:arrival .24s var(--ease)}
 #lessons.forward{--dx:8px;--dy:0px;animation:arrival .18s var(--ease)}
 #lessons.backward{--dx:-8px;--dy:0px;animation:arrival .18s var(--ease)}
@@ -210,7 +219,7 @@ h1 span{font-weight:650;font-size:.46em}
 @keyframes reason{from{box-shadow:0 0 0 3px var(--teal)}}
 #lessons .revised:not(.current-period){animation:changed .6s ease-out}
 #lessons .revised.current-period .revision summary{animation:reason .6s ease-out}
-#lessons .revision summary{display:flex;align-items:center;flex-wrap:wrap;min-height:34px;max-width:100%;color:var(--teal)}
+#lessons .revision summary{display:flex;align-items:center;flex-wrap:wrap;min-height:38px;max-width:100%;color:var(--teal);overflow-wrap:anywhere}
 #lessons .revision .change-label{font-size:12px;color:inherit}
 #lessons .revision .change-label[style*="background-color"]{color:#192134}
 #colors{width:min(364px,calc(100vw - 24px));right:max(12px,calc(50% - 500px))}
@@ -269,6 +278,21 @@ body[data-animation=off] .hero::before,body[data-animation=off] .hero canvas{ani
 }
 
 #weather #play-season{display:block;width:100%;padding:0;border-radius:12px}
+#weather #scene-note{margin:0 0 8px;color:var(--teal)}
+#current{display:flex;flex-wrap:wrap;gap:3px 12px}
+#current small{align-self:center}
+#hours{grid-template-columns:repeat(auto-fit,minmax(min(30%,90px),1fr))}
+#time-prompt,#fill-times{padding:0 14px;min-height:44px;border-radius:10px;background:var(--tint);color:var(--teal);font-size:14px;font-weight:600}
+#time-prompt{margin-bottom:12px}
+#options #bulk-times{margin:10px 0;padding:0 12px;background:var(--stripe);border-radius:12px}
+#options #bulk-times summary{font-size:14px}
+#options #bulk-times:not([open]) summary::after{content:"＋"}
+#options #bulk-times input{width:45%;min-height:40px;padding:5px;border:1px solid var(--line);border-radius:8px;background:var(--solid);color:var(--ink);font:inherit}
+#fill-times{margin:10px 0;width:100%}
+#bulk-message:not(:empty){padding:0 0 12px;color:var(--muted)}
+.lesson-state.untimed span{display:block;color:var(--muted);font-size:11px;text-align:right}
+#lessons .lesson-state.known-start{font-weight:500;color:var(--muted)}
+#lessons li:not(.current-period) .lesson-state.known-start::before{display:none}
 #play-season:disabled{cursor:default;opacity:1}
 .scene-caption{display:flex;align-items:center;justify-content:space-between;min-height:26px;gap:4px}
 #weather .scene-caption small{font-size:11px}

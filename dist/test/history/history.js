@@ -118,7 +118,9 @@ async function show(){
  loading?.abort();
  loading=null;
  const index=releases.findIndex(v=>hash(v)===location.hash);
+ if(!dialog.open||index<0||releases[index].version<64)$('#scenario').selectedIndex=0;
  const blank=frame.cloneNode(false);
+ blank.name=releases[index]?.version>=64?$('#scenario').value:'';
  blank.removeAttribute('srcdoc');
  blank.hidden=true;
  frame.replaceWith(blank);
@@ -129,6 +131,7 @@ async function show(){
   return;
  }
  const v=releases[index];
+ $('#example').hidden=v.version<64;
  $('#tag').textContent=version(v)+'　見本データ';
  $('#caption').textContent=$('#full-title').textContent=v.title;
  $('#description').textContent=v.description;
@@ -179,6 +182,7 @@ async function start(){
 }
 retry.onclick=start;
 retryPreview.onclick=show;
+$('#scenario').onchange=show;
 window.addEventListener('online',()=>{
  if(!retry.hidden)start();
  else if(dialog.open&&!retryPreview.hidden)show();
@@ -197,13 +201,15 @@ import('../typography.js?v=34').then(({applyTypeface})=>{
  update();
  window.addEventListener('storage',event=>{if(event.key===key||event.key===null)update()});
 }).catch(()=>{});
-import('../landscape.js?v=34').then(({paint})=>{
+Promise.all([import('../landscape.js?v=34'),import('../forecast.js?v=35')]).then(([{paint},{scenery}])=>{
  function draw(){
   const width=canvas.clientWidth,height=canvas.clientHeight;
   if(!width||!height)return;
+  let weather;
+  try{weather=JSON.parse(localStorage.getItem('toriw-test-v2:weather'))?.data}catch{}
+  const {live,scene:{season}}=scenery(Date.now(),weather);
+  window.applyAppearance(live.phase);
   const phase=document.documentElement.classList.contains('dark')?'night':'day';
-  const month=(new Date(Date.now()+9*3600000)).getUTCMonth()+1;
-  const season=['winter','spring','summer','autumn'][Math.floor(month%12/3)];
   const {skyLayer}=paint(canvas,{sky:'sun',phase,season},width,height);
   const ctx=canvas.getContext('2d');
   ctx.resetTransform();
@@ -212,6 +218,6 @@ import('../landscape.js?v=34').then(({paint})=>{
  }
  new ResizeObserver(draw).observe(canvas);
  window.addEventListener('storage',event=>{
-  if(event.key==='toriw-test-appearance-v2'||event.key===null){window.applyAppearance();draw()}
+  if(event.key==='toriw-test-appearance-v2'||event.key==='toriw-test-v2:weather'||event.key===null)draw();
  });
 }).catch(()=>{});

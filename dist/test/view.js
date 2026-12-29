@@ -56,7 +56,7 @@ dock.onpointerup=event=>{
 document.querySelector('#plan').onclick=()=>switchTab('news');
 const theme=document.querySelector('#theme');
 const canvas=document.querySelector('canvas');
-import {conditions,startForecast} from './weather.js?v=33';
+import {conditions,startForecast} from './weather.js?v=35';
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
 const sample=document.querySelector('#sample');
 let timer;
@@ -198,9 +198,9 @@ sceneButton.onclick=()=>{
 };
 function draw(){
  cancelAnimationFrame(timer);
- const scene=conditions();
+ const {scene,live}=conditions();
  const preview=document.querySelector('#weather').open;
- if(!preview)syncLight(scene);
+ syncLight(live);
  if(document.hidden||(!visible&&!preview)||!canvas.clientWidth||!canvas.clientHeight)return;
  const {sky,phase,season}=scene;
  const stars=phase==='night'&&sky==='sun';
@@ -307,10 +307,9 @@ palette.addEventListener('click',event=>{
  window.testAppearance.save();
  palette.hidePopover();
 });
-function syncLight({phase,sky}){
+function syncLight({phase,sky,hour}){
  const root=document.documentElement;
  const mode=root.dataset.mode||'auto';
- const hour=(new Date().getUTCHours()+9)%24;
  const tone=phase==='night'&&hour<5?'midnight':phase==='day'&&hour<11?'morning':phase;
  const dark=mode==='dark'||(mode==='auto'&&phase!=='day');
  if(root.dataset.tone===tone&&root.dataset.sky===sky&&theme.dataset.mode===mode&&root.classList.contains('dark')===dark)return;
