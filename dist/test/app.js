@@ -1,5 +1,5 @@
 import {decorateDay,compareLessons,transitionDay,rememberRevisions} from './portal.js?v=35';
-import {setup} from './schedule-ui.js?v=36';
+import {setup} from './schedule-ui.js?v=37';
 import {kinds,noticeDay,scheduleOK,noticesOK,newest} from './policy.js?v=35';
 import {mark} from './usage.js';
 import {parseDays} from './timetable-dates.js?v=3';
@@ -18,31 +18,13 @@ const cell=(rows,r,c)=>String(rows[r]?.[c]??'').trim();
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
 
 const book=typeof document==='undefined'?null:setup(()=>{if(checked||data||noticesData)render()},mark);
-let tools,openDay,fresh=false;
-function syncTools(){
- if(tools)tools.update({...book.schedule(),day:openDay??null,fresh:fresh&&navigator.onLine!==false});
-}
-// Optional tools load independently, so the first timetable never waits on them.
-if(book)import('./experiments.js?v=36').then(({createExperiments})=>{
- tools=createExperiments();
- syncTools();
-}).catch(()=>{
- const trigger=$('tools');
- trigger.hidden=false;
- trigger.textContent='ツールを再読込';
- trigger.onclick=()=>location.reload();
-});
-let noticeVersion;
+let noticeVersion,fresh=false;
 function render(){
- try{renderSchedule()}finally{syncTools()}
-}
-function renderSchedule(){
 // A rolling date range can remove the focused day during a refresh.
 const days=$('days');
 const focusedDay=days.contains(document.activeElement)?document.activeElement.getAttribute('aria-label'):null;
 const focusedRevision=rememberRevisions();
 const chosen=book.show(data);
-openDay=chosen;
 updateNotices(chosen);
 if(!chosen)return;
 if(focusedDay){
@@ -226,7 +208,7 @@ async function fetchSavedSnapshot(early){
 }
 let refreshAgain=false;
 function showOffline(){
- fresh=false;syncTools();
+ fresh=false;
  const sync=$('sync');
  if(data)$('schedule-source').textContent='時間割 · 保存分 '+timestamp.format(new Date(data.capturedAt));
  if(noticesData)$('notice-source').textContent='連絡 · 保存分 '+timestamp.format(new Date(noticesData.capturedAt));
@@ -320,6 +302,18 @@ async function refresh(manual=false){
  }
 }
 if(typeof document!=='undefined'){
+ const timeline=$('open-timeline');
+ timeline.onclick=async()=>{
+  if(timeline.hasAttribute('aria-busy'))return;
+  timeline.setAttribute('aria-busy','true');
+  try{
+   const {openTimeline}=await import('./timeline.js?v=37');
+   const day=book.timelineDay();
+   if(day)openTimeline({...day,fresh:fresh&&navigator.onLine});
+  }catch{
+   alert('「一日をたどる」を開けませんでした。ページを再読み込みしてお試しください。');
+  }finally{timeline.removeAttribute('aria-busy')}
+ };
  $('refresh').onclick=()=>refresh(true);
  $('source-link').href=page.sheetUrl;
  const refreshWhenVisible=()=>{

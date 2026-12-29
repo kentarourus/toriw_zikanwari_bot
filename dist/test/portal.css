@@ -117,7 +117,7 @@ h1 span{font-weight:650;font-size:.46em}
 .current-period .period{color:var(--teal);font-weight:700}
 .lesson-detail{min-width:0;overflow-wrap:anywhere;position:relative}
 .subject{font-size:19px;font-weight:650;line-height:1.48}
-.subject small{font-size:14px;color:var(--muted)}
+.subject small{font-size:14px;color:var(--muted);word-break:keep-all;overflow-wrap:anywhere}
 .change-label[style*="color:"]:not([style*="background-color"]){background:#fff}
 .change-label[style*="background-color"]{color:#192134}
 .ended .subject:not([style]),.blank .subject,.empty{color:var(--muted)}
@@ -265,7 +265,7 @@ body[data-animation=off] .hero::before,body[data-animation=off] .hero canvas{ani
  .bar .version-history{margin-right:9px;padding:0 8px;gap:4px}
  .bar .version-history span span{display:none}
  .bar .home{gap:6px;font-size:13px}
- .bar #sync:not(.error){max-width:16%}
+ .bar #sync:not(.error){max-width:16%;word-break:keep-all}
 }
 @media(max-width:399px){
  .bar .home span span{display:none}

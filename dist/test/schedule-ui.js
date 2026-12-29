@@ -265,6 +265,7 @@ export function setup(render,mark=()=>{}){
   if(revision!==lastSaved){save(store,archive);lastSaved=revision}
   const {days,chosen:day,pending,candidate,kind}=decide(today,now);
   visible=days;currentKind=kind;pendingNext=pending;
+  $('open-timeline').hidden=kind!=='classes'||!day?.lessons.some(l=>l.subject?.trim());
   updatePrompt(day,kind,today);
   $('candidate').hidden=!candidate;
   $('candidate').onclick=candidate?()=>pick(candidate.key):null;
@@ -364,5 +365,9 @@ export function setup(render,mark=()=>{}){
   if(!Array.isArray(days))return;
   archive=merge(tokyoDateKey(),archive,days);focusDay=true;render();
  }).catch(()=>{});
- return {show,highlight,schedule:()=>({days:visible,calendar,slots:read(store+':slots:'+selected?.key,null)??prefs.normal,liveKeys:live.map(day=>day.key)})};
+ function timelineDay(){
+  if(!selected||currentKind!=='classes')return null;
+  return {day:{...selected,kind:currentKind},slots:read(store+':slots:'+selected.key,null)??prefs.normal};
+ }
+ return {show,highlight,timelineDay};
 }

@@ -119,8 +119,13 @@ async function show(){
  loading=null;
  if(location.hash==='#latest')history.replaceState(history.state,'',hash(releases[0]));
  const index=releases.findIndex(v=>hash(v)===location.hash);
- if(!dialog.open||index<0||releases[index].version<64||(releases[index].version===64&&$('#scenario').selectedIndex>1))$('#scenario').selectedIndex=0;
- for(const option of [...$('#scenario').options].slice(2))option.hidden=option.disabled=!(releases[index]?.version>=65);
+ const number=releases[index]?.version;
+ const scenario=$('#scenario');
+ for(const option of scenario.options){
+  const letters=['duplicate-math','no-math'].includes(option.value);
+  option.hidden=option.disabled=letters?number!==65:option.value==='untimed'&&!(number>=65);
+ }
+ if(!dialog.open||!number||number<64||scenario.selectedOptions[0]?.disabled)scenario.selectedIndex=0;
  const blank=frame.cloneNode(false);
  blank.name=releases[index]?.version>=64?$('#scenario').value:'';
  blank.removeAttribute('srcdoc');
@@ -134,7 +139,7 @@ async function show(){
  }
  const v=releases[index];
  $('#example').hidden=v.version<64;
- $('#tools-hint').hidden=v.version<65;
+ $('#tools-hint').hidden=v.version!==65;
  $('#tag').textContent=version(v)+'　見本データ';
  $('#caption').textContent=$('#full-title').textContent=v.title;
  $('#description').textContent=v.description;

@@ -2,11 +2,11 @@ import {paint} from './landscape.js?v=34';
 
 const minutes=text=>typeof text==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(text)
  ?Number(text.slice(0,2))*60+Number(text.slice(-2)):null;
-export const clock=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+const clock=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
 
 // A missing or inconsistent slot makes a clock-based rehearsal ambiguous.
 // Keep the actual period numbers, including gaps, on the untimed track.
-export function lessonSteps(day,slots=[]){
+function lessonSteps(day,slots=[]){
  const lessons=(day?.lessons??[]).filter(l=>l?.subject?.trim()&&Number.isInteger(l.period)&&l.period>0&&l.period<=8)
   .sort((a,b)=>a.period-b.period);
  const steps=lessons.map(({period,subject})=>{
@@ -84,12 +84,38 @@ function courtyard(canvas,key){
  };
 }
 
+// Only a complete list of unambiguous year → venue pairs may be condensed.
+export function venueFor(note,grade){
+ // The sheet mixes Roman grade numbers (Ⅰ年) with full-width digits.
+ const text=note.replace(/[ⅠⅡⅢ](?=年)/gu,n=>'ⅠⅡⅢ'.indexOf(n)+1).normalize('NFKC').trim();
+ if(!text||!grade)return '';
+ const pairs=new Map();
+ for(const part of text.split(/[\n、,;/・]+|\s+(?=[123]年)/u)){
+  const m=part.trim().match(/^([123])年(?:生)?\s*(?:[:=→]\s*|\s+)(.+)$/u);
+  if(!m||pairs.has(m[1]))return '';
+  const places=m[2].split(/\s+/);
+  if(!places.every(s=>/^[\p{L}\dー-]{1,18}(?:室|堂|館|場|庭|ホール|グラウンド|コート|プール)$/u.test(s)))return '';
+  pairs.set(m[1],places.length===1?places[0]:'');
+ }
+ return pairs.size>1?pairs.get(String(grade))||'':'';
+}
+
+function forGrade(day){
+ const grade=document.querySelector('.hero h1').textContent.trim().match(/^([123])年/)?.[1];
+ const lessons=day.lessons.map(lesson=>{
+  const [name,...notes]=lesson.subject.split(/\r?\n/);
+  const place=venueFor(notes.join('\n'),grade);
+  return place?{...lesson,subject:name+'\n'+place}:lesson;
+ });
+ return {...day,lessons};
+}
+
 export function openTimeline({day,slots,fresh}){
- const track=timelineFor(day,slots);
+ const track=timelineFor(forGrade(day),slots);
  if(!track)return;
  const {timed,stops,steps}=track;
  const dialog=document.createElement('dialog');
- dialog.className='experiment-dialog timeline-dialog';
+ dialog.className='timeline-dialog';
  dialog.setAttribute('aria-labelledby','timeline-title');
  dialog.innerHTML=`<header><h2 id="timeline-title">一日をたどる</h2><button type="button" aria-label="閉じる">×</button></header>
  <div class="timeline-body">

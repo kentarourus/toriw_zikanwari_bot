@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {timelineFor,timelineAt,nearBoundary} from '../dist/test/timeline.js';
-import {classDay,schoolEnd,sharedEnd} from '../dist/test/after-school.js';
+import {timelineFor,timelineAt,nearBoundary,venueFor} from '../dist/test/timeline.js';
 
 const key='2026-12-23';
 const day={key,kind:'classes',lessons:[
@@ -46,35 +45,18 @@ test('時刻の欠落・重複・不正値があれば、架空の時刻を使�
  assert.equal(timelineAt(track,1).title,'3限　学年集会 · 2年は講堂');
 });
 
-test('両方が授業日かつ時程が有効な場合だけ遅い方の終了時刻を示す',()=>{
- const left=schoolEnd(day,slots);
- const shorter={...day,lessons:day.lessons.slice(0,2)};
- const right=schoolEnd(shorter,slots);
- assert.equal(left.period,3);
- assert.equal(right.period,2);
- assert.equal(sharedEnd(left,right),815);
- assert.equal(sharedEnd(right,left),815);
- assert.equal(sharedEnd(left,schoolEnd(shorter,[])),null);
- assert.equal(sharedEnd(left,schoolEnd({...day,kind:'unknown'},slots)),null);
- assert.equal(sharedEnd(left,null),null);
+test('only display the classroom belonging to a clearly labeled grade',()=>{
+ assert.equal(venueFor('1年：体育館　2年：講堂　3年：教室','2'),'講堂');
+ assert.equal(venueFor('１年生：教室、２年生 → 第２体育館','2'),'第2体育館');
+ const multi='Ⅰ年：体育館　　２年：講堂　　３年：音楽ホール　教室';
+ assert.equal(venueFor(multi,1),'体育館');
+ assert.equal(venueFor(multi,2),'講堂');
+ assert.equal(venueFor(multi,3),'');
 });
 
-test('休業の文字断片、行事、空欄を最終授業として数えない',()=>{
- for(const kind of ['off','event'])assert.equal(schoolEnd({...day,kind},slots),null);
- for(const values of [[],['　'],['1組元','日'],['元','日'],['２年生']]){
-  const lessons=values.map((subject,i)=>({period:i+1,subject}));
-  assert.equal(schoolEnd({lessons},slots),null);
+test('retain the original note if ambiguous or more than just venues',()=>{
+ for(const note of ['2年：講堂','1年：体育館　3年：講堂','2年：教室　2年：講堂',
+  '1年：体育館　2年：講堂（集合は教室）','1年：体育館　2年：講堂\n持ち物は筆記用具']){
+  assert.equal(venueFor(note,'2'),'');
  }
-});
-
-test('選択日だけを照合し、更新で消えたコマを古い履歴で復活させない',()=>{
- const past={...day,capturedAt:'2026-12-22T00:00:00Z'};
- const sheet=Array.from({length:13},()=>[]);
- sheet[2][3]='12月23日';
- sheet[4][3]='水';
- const snapshot={sheets:{時間割:sheet},capturedAt:'2026-12-23T00:00:00Z'};
- assert.equal(classDay('2026-12-24',snapshot,[past]),undefined);
- assert.equal(classDay(key,null,[past]),past);
- assert.equal(classDay(key,snapshot,[past]).capturedAt,snapshot.capturedAt);
- assert.equal(schoolEnd(classDay(key,snapshot,[past]),slots),null);
 });

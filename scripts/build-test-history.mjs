@@ -14,6 +14,8 @@ if(git(['rev-parse','--is-shallow-repository']).toString().trim()==='true')
 // Preserve existing preview URLs for readers who opened the first 63 releases
 // before linked examples were introduced. Always use the original LF bytes.
 const originalDemo=git(['show','67fcd356f0332bc2f3bd8e95673456bb885b81da:scripts/test-history-demo.js']).toString();
+// Versions 64 and 65 shipped together with the five-tool sample.
+const toolsDemo=git(['show','8426a1b9b2724f983ef5d6db10fca20be6020949:scripts/test-history-demo.js']).toString();
 const log=git(['log','--first-parent','--reverse','--format=@@%H%x09%cI%x09%s',
  '--raw','--no-abbrev','--no-renames','--','dist/test','dist/assets/js','dist/assets/styles']).toString();
 const revisions=[],ids=new Set();
@@ -80,7 +82,7 @@ function compile(entry,used){
    '<script type="module">import "'+moduleName(local(entry,src))+'"</script>')
   .replace(/<iframe\b([^>]*)src="\.\/demo\.html"/g,(_,attrs)=>
    '<iframe'+attrs+'srcdoc="'+quote(compile('dist/test/demo.html',used))+'"');
- const demo=releases.length<63?originalDemo:currentDemo;
+ const demo=releases.length<63?originalDemo:releases.length<65?toolsDemo:currentDemo;
  const head='<meta http-equiv="Content-Security-Policy" content="'+csp+'">'+
   '<style>#usage,.version-history{display:none!important}</style>'+
   '<script>'+demo+'</script><script type="importmap">'+JSON.stringify({imports})+'</script>';
