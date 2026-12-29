@@ -97,7 +97,10 @@ export function setup(render,mark=()=>{}){
   $('bulk-message').textContent='昼休みや短縮授業の時刻を下の欄で調整してから、設定を保存してください。';
  };
  // Keep both drafts inside this dialog session. A day change must not move today's override to tomorrow.
- let drafts,activeMode,specialKey;
+ let drafts,bulkDrafts,activeMode,specialKey;
+ const bulkFields=[...bulk.querySelectorAll('input')];
+ // Until the calculator is edited, use the first period as its starting time.
+ bulk.oninput=()=>{bulkDrafts[activeMode]=bulkFields.map(field=>field.value)};
  function captureTimes(){
   drafts[activeMode]=Array.from(rows.children,line=>Array.from(line.querySelectorAll('input'),field=>field.value));
  }
@@ -111,7 +114,9 @@ export function setup(render,mark=()=>{}){
  function chooseMode(mode){
   loadTimes(mode);
   calculator.reset();
-  $('bulk-start').value=drafts[mode][0]?.[0]||'';
+  const saved=bulkDrafts[mode];
+  if(saved)bulkFields.forEach((field,i)=>{field.value=saved[i]});
+  else $('bulk-start').value=drafts[mode][0]?.[0]||'';
  }
  form.mode.onchange=()=>{captureTimes();chooseMode(form.mode.value)};
  function openSettings(){
@@ -119,6 +124,7 @@ export function setup(render,mark=()=>{}){
   for(const k of ['highlight','motion'])form.elements[k].checked=prefs[k];
   specialKey=dateSchedule();
   drafts={normal:prefs.normal,special:read(specialKey,[])};
+  bulkDrafts={};
   loadCalendar();chooseMode(drafts.special.length?'special':'normal');dialog.showModal();
  }
  $('gear').onclick=openSettings;
