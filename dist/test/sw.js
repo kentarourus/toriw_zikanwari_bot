@@ -1,12 +1,14 @@
-const CACHE = 'school-daybook-test-v35';
+const CACHE = 'school-daybook-test-v36';
 const APP_FILES = [
- '../assets/js/constellations.js','../assets/js/moon.js','../assets/js/navigation.js','../assets/js/usage.js','../assets/js/daybook.js','./schedule-ui.js?v=35','./policy.js?v=35','../assets/js/timetable-dates.js?v=3','../assets/js/colors.js','../assets/styles/daybook.css','../data/history-2-3.json',
- './','./index.html','./style.css?v=25','./view.js?v=35','./landscape.js?v=34','./typography.js?v=34','./portal.css?v=35','./portal.js?v=35','./weather.js?v=35','./forecast.js?v=35','./periods.js?v=35','./usage.js','./app.js?v=35','./colors.js',
+ './experiments.js?v=36','./experiments.css?v=36','./letters.js?v=36','./letters.css?v=36','./timeline.js?v=36','./compare.css?v=36','./after-school.js?v=36','./preparation.js?v=36','./preparation.css?v=36',
+ '../assets/js/constellations.js','../assets/js/moon.js','../assets/js/navigation.js','../assets/js/usage.js','../assets/js/daybook.js','./schedule-ui.js?v=36','./policy.js?v=35','../assets/js/timetable-dates.js?v=3','../assets/js/colors.js','../assets/styles/daybook.css','../data/history-2-3.json',
+ './','./index.html','./style.css?v=25','./view.js?v=35','./landscape.js?v=34','./typography.js?v=34','./portal.css?v=35','./portal.js?v=35','./weather.js?v=35','./forecast.js?v=35','./periods.js?v=35','./usage.js','./app.js?v=36','./colors.js',
  './notices.js','./timetable-dates.js?v=3','./workbook.js?v=33','../data/2-3.json'
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(APP_FILES)));
+  const requests=APP_FILES.map(file=>new Request(new URL(file,self.registration.scope),{cache:'reload'}));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(requests)));
   self.skipWaiting();
 });
 
@@ -34,7 +36,7 @@ self.addEventListener('fetch',event=>{
   if (event.request.mode === 'navigate') {
     // Never replace an installed page with a temporary server error.
     const cache = caches.open(CACHE);
-    const network = fetch(event.request).catch(() => null);
+    const network = fetch(event.request,{cache:'no-cache'}).catch(() => null);
     event.waitUntil(network.then(response => {
       if (response?.status !== 200) return;
       const copy = response.clone();

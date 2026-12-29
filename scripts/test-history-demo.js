@@ -1,6 +1,7 @@
 // Executed only in the sandboxed, network-free history frame. The timetable,
-// messages and weather are fictional and identical across all releases.
+// messages and weather are fictional. Older releases keep their own fixtures.
 (()=>{
+ const tools=document.documentElement.hasAttribute('data-class-tools');
  const NativeDate=Date;
  const start=NativeDate.parse('2026-12-23T10:15:00+09:00');
  const clock=performance.now();
@@ -18,6 +19,15 @@
  }
  rows[7][4]='英語\n第2教室';
  rows[14][2]='教室変更';
+ if(tools){
+  rows[10][4]='学年集会\nⅠ年：体育館　２年：講堂　３年：音楽ホール　教室';
+  rows[5][5]='国語';
+  rows[6][5]='数学';
+  rows[8][5]=window.name==='duplicate-math'?'数学':'体育';
+  if(window.name==='no-math'){
+   for(const row of rows.slice(5,12))for(const col of [5,6])if(row[col]==='数学')row[col]='情報';
+  }
+ }
  const notices=Array.from({length:6},()=>Array(12).fill(''));
  notices[0][1]='2026年12月23日（水）';
  notices[3][2]='放課後に図書委員会があります。';
@@ -31,11 +41,20 @@
  };
  // Make the refresh interaction comparable even when the school is on holiday.
  document.addEventListener('click',event=>{
+  // Forms cannot submit in a sandbox. Run the local handlers without
+  // granting form navigation, storage, or network access to the frame.
+  const button=event.target.closest('button');
+  if(button?.type==='submit'&&button.form&&document.getElementById('bulk-times')){
+   event.preventDefault();
+   if(button.form.reportValidity())button.form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+   return;
+  }
   if(!event.target.closest('#refresh:not([aria-disabled="true"]):enabled'))return;
   rows[7][4]=rows[7][4]==='公共'?'英語\n第2教室':'公共';
+  if(tools)[rows[6][5],rows[8][5]]=[rows[8][5],rows[6][5]];
   // The original fixture deliberately keeps the old mark and notice.
   // Only the new, linked example changes all three sample fields together.
-  if(window.name==='linked-notice-sample'){
+  if(window.name==='linked-notice-sample'||(tools&&window.name!=='mismatch')){
    const wasChanged=rows[7][4]==='公共';
    notices[3][11]=wasChanged?'3限は英語から公共に変更です。':'英語の授業は第2教室で行います。';
    if(wasChanged)delete sample.formats.時間割.E8;
@@ -52,6 +71,11 @@
   const key=String(url);
   if(key.includes('open-meteo.com'))return Response.json(weather);
   if(key.includes('history-'))return Response.json([]);
+  if(tools&&/\/data\/(2-1|2-5|1-1|1-5|3-1)\.json$/.test(key)){
+   const other=rows.map(r=>r.slice());
+   if(key.endsWith('2-1.json'))other[11].fill('',3);
+   return Response.json({...sample,sheets:{時間割:other}});
+  }
   if(key.includes('/export'))await new Promise(resolve=>setTimeout(resolve,260));
   if(key.includes('/export')||key.includes('2-3.json'))return Response.json(sample);
   return new Response(null,{status:404});
@@ -67,9 +91,16 @@
   Object.defineProperty(window,key,{value:storage});
  }
  const path=new URL('../data/history-2-3.json',document.baseURI).pathname;
- localStorage.setItem('test:v2:book:'+path+':prefs',JSON.stringify({
-  calendar:{'2026-12-23':'classes'},normal:[['08:00','09:00'],['09:10','10:00'],['10:10','11:00']]
- }));
+ const calendar={'2026-12-23':'classes'};
+ const normal=[['08:00','09:00'],['09:10','10:00'],['10:10','11:00']];
+ if(tools){
+  calendar['2026-12-24']=calendar['2026-12-25']='classes';
+  normal.push(['11:10','12:00'],['12:50','13:40'],['13:50','14:40'],['14:50','15:40']);
+  const other=new URL('../data/history-2-1.json',document.baseURI).pathname;
+  localStorage.setItem('book:'+other+':prefs',JSON.stringify({calendar,normal}));
+  if(window.name==='untimed')normal.length=0;
+ }
+ localStorage.setItem('test:v2:book:'+path+':prefs',JSON.stringify({calendar,normal}));
  delete Navigator.prototype.serviceWorker;
  document.addEventListener('click',event=>{
   const a=event.target.closest('a');

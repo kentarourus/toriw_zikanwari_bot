@@ -6,11 +6,14 @@ import {posix as path} from 'node:path';
 import {createHash} from 'node:crypto';
 
 const out='dist/test/history/releases';
-const demo=readFileSync('scripts/test-history-demo.js','utf8');
+const currentDemo=readFileSync('scripts/test-history-demo.js','utf8').replaceAll('\r\n','\n');
 const notes=JSON.parse(readFileSync('scripts/test-history-notes.json','utf8'));
 const git=(args,input)=>execFileSync('git',args,{input,maxBuffer:64*1024*1024});
 if(git(['rev-parse','--is-shallow-repository']).toString().trim()==='true')
  throw Error('A full checkout is required to build the archive.');
+// Preserve existing preview URLs for readers who opened the first 63 releases
+// before linked examples were introduced. Always use the original LF bytes.
+const originalDemo=git(['show','67fcd356f0332bc2f3bd8e95673456bb885b81da:scripts/test-history-demo.js']).toString();
 const log=git(['log','--first-parent','--reverse','--format=@@%H%x09%cI%x09%s',
  '--raw','--no-abbrev','--no-renames','--','dist/test','dist/assets/js','dist/assets/styles']).toString();
 const revisions=[],ids=new Set();
@@ -77,6 +80,7 @@ function compile(entry,used){
    '<script type="module">import "'+moduleName(local(entry,src))+'"</script>')
   .replace(/<iframe\b([^>]*)src="\.\/demo\.html"/g,(_,attrs)=>
    '<iframe'+attrs+'srcdoc="'+quote(compile('dist/test/demo.html',used))+'"');
+ const demo=releases.length<63?originalDemo:currentDemo;
  const head='<meta http-equiv="Content-Security-Policy" content="'+csp+'">'+
   '<style>#usage,.version-history{display:none!important}</style>'+
   '<script>'+demo+'</script><script type="importmap">'+JSON.stringify({imports})+'</script>';

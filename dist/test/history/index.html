@@ -19,8 +19,8 @@
  }
  applyAppearance();
  </script>
- <link rel="stylesheet" href="./history.css?v=3">
- <script type="module" src="./history.js?v=3"></script>
+ <link rel="stylesheet" href="./history.css?v=4">
+ <script type="module" src="./history.js?v=4"></script>
 </head>
 <body>
  <header class="top">
@@ -72,13 +72,17 @@
     <summary>この版の変更内容</summary>
     <strong id="full-title"></strong>
     <p id="description"></p>
-    <p class="hint">見本の「更新」で3限の教科が変わります。操作は普段の設定や集計に影響しません。</p>
-    <label id="example" hidden>更新の見本
+    <label id="example" hidden>見本を選択
      <select id="scenario">
       <option value="linked-notice-sample">教科・印・連絡が一緒に変わる</option>
       <option value="mismatch">教科だけが変わる</option>
+      <option value="duplicate-math">次の日に数学が2コマある</option>
+      <option value="no-math">次の数学が未掲載</option>
+      <option value="untimed">授業時刻が未設定</option>
      </select>
     </label>
+    <p class="hint" id="tools-hint" hidden>最初の見本で2限の数学に手紙を書き、「更新」を押すと、翌日の宛先が2限から4限に移ります。6限では対面表示を試せます。</p>
+    <p class="hint">「更新」で3限の教科が変わります。見本の操作は保存・集計されません。</p>
     <a class="diff" target="_blank" rel="noopener noreferrer">GitHubで差分を見る ↗</a>
    </details>
    <div class="screen">

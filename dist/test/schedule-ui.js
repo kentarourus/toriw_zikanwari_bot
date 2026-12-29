@@ -364,5 +364,5 @@ export function setup(render,mark=()=>{}){
   if(!Array.isArray(days))return;
   archive=merge(tokyoDateKey(),archive,days);focusDay=true;render();
  }).catch(()=>{});
- return {show,highlight,schedule:()=>({days:visible,calendar,slots:todaysTimes()})};
+ return {show,highlight,schedule:()=>({days:visible,calendar,slots:read(store+':slots:'+selected?.key,null)??prefs.normal,liveKeys:live.map(day=>day.key)})};
 }

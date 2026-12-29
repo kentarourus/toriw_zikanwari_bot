@@ -110,15 +110,17 @@ async function readRelease(file,request){
  const timeout=setTimeout(()=>request.abort(),12000);
  try{
   const response=await fetch('./releases/'+file+'.json',{signal:request.signal,cache:'no-cache'});
-  if(!response.ok)throw Error('HTTP '+response.status);
+  if(!response.ok)throw Object.assign(Error('HTTP '+response.status),{status:response.status});
   return await response.json();
  }finally{clearTimeout(timeout)}
 }
 async function show(){
  loading?.abort();
  loading=null;
+ if(location.hash==='#latest')history.replaceState(history.state,'',hash(releases[0]));
  const index=releases.findIndex(v=>hash(v)===location.hash);
- if(!dialog.open||index<0||releases[index].version<64)$('#scenario').selectedIndex=0;
+ if(!dialog.open||index<0||releases[index].version<64||(releases[index].version===64&&$('#scenario').selectedIndex>1))$('#scenario').selectedIndex=0;
+ for(const option of [...$('#scenario').options].slice(2))option.hidden=option.disabled=!(releases[index]?.version>=65);
  const blank=frame.cloneNode(false);
  blank.name=releases[index]?.version>=64?$('#scenario').value:'';
  blank.removeAttribute('srcdoc');
@@ -132,6 +134,7 @@ async function show(){
  }
  const v=releases[index];
  $('#example').hidden=v.version<64;
+ $('#tools-hint').hidden=v.version<65;
  $('#tag').textContent=version(v)+'　見本データ';
  $('#caption').textContent=$('#full-title').textContent=v.title;
  $('#description').textContent=v.description;
@@ -153,7 +156,15 @@ async function show(){
  $('#loading').textContent='画面を準備しています…';
  const request=loading=new AbortController();
  try{
-  const {html}=await readRelease(v.preview,request);
+  const {html}=await readRelease(v.preview,request).catch(async error=>{
+   // A tab left open across deployments may still refer to an old fixture.
+   if(error.status!==404||loading!==request)throw error;
+   const latest=await readRelease('index',request);
+   const next=latest.find(row=>row.sha===v.sha)?.preview;
+   if(!/^[a-f0-9]{24}$/.test(next)||next===v.preview||loading!==request)throw error;
+   v.preview=next;
+   return readRelease(next,request);
+  });
   if(loading!==request)return;
   if(!html)throw Error('Missing preview');
   frame.srcdoc=html;
