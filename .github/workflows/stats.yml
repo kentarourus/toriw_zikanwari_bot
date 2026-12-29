@@ -10,6 +10,7 @@ on:
     branches: [main]
 
 permissions:
+  actions: read
   contents: write
   pages: write
   id-token: write
@@ -29,6 +30,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+          fetch-depth: 0
       - name: Retrieve daily class counts
         continue-on-error: true
         env:
@@ -60,23 +62,10 @@ jobs:
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update class view counts'
           git push origin HEAD:main
           echo 'ready=true' >> "$GITHUB_OUTPUT"
-      - uses: actions/configure-pages@v5
-        if: steps.save.outputs.ready == 'true'
-      - name: Configure view counting
-        if: steps.save.outputs.ready == 'true'
-        env:
-          GOATCOUNTER_SITE: ${{ vars.GOATCOUNTER_SITE }}
-        run: node scripts/write-stats-config.mjs
-      - name: Configure Taiwan translation
-        if: steps.save.outputs.ready == 'true'
-        env:
-          TAIWAN_TRANSLATION_ENDPOINT: ${{ vars.TAIWAN_TRANSLATION_ENDPOINT }}
-        run: node scripts/write-translation-config.mjs
-      - uses: actions/upload-pages-artifact@v3
-        if: steps.save.outputs.ready == 'true'
-        with:
-          path: dist
-      - name: Deploy updated counts
+      - name: Publish updated counts with test history
         if: steps.save.outputs.ready == 'true'
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: ./.github/actions/publish-pages
+        with:
+          goatcounter-site: ${{ vars.GOATCOUNTER_SITE }}
+          translation-endpoint: ${{ vars.TAIWAN_TRANSLATION_ENDPOINT }}
