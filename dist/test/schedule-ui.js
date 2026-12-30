@@ -59,7 +59,7 @@ export function setup(render,mark=()=>{}){
    list.append(label);
   }
  }
- const dateSchedule=()=>store+':slots:'+tokyoDateKey();
+ const dateSchedule=(day=tokyoDateKey())=>store+':slots:'+day;
  const todaysTimes=()=>read(dateSchedule(),null)??prefs.normal;
  function motion(){
   document.body.dataset.animation=prefs.motion?'on':'off';
@@ -97,7 +97,7 @@ export function setup(render,mark=()=>{}){
   $('bulk-message').textContent='昼休みや短縮授業の時刻を下の欄で調整してから、設定を保存してください。';
  };
  // Keep both drafts inside this dialog session. A day change must not move today's override to tomorrow.
- let drafts,bulkDrafts,activeMode,specialKey;
+ let drafts,bulkDrafts,activeMode,editingDay;
  const bulkFields=[...bulk.querySelectorAll('input')];
  // Until the calculator is edited, use the first period as its starting time.
  bulk.oninput=()=>{bulkDrafts[activeMode]=bulkFields.map(field=>field.value)};
@@ -119,11 +119,20 @@ export function setup(render,mark=()=>{}){
   else $('bulk-start').value=drafts[mode][0]?.[0]||'';
  }
  form.mode.onchange=()=>{captureTimes();chooseMode(form.mode.value)};
+ function labelEditingDay(){
+  const changed=editingDay!==tokyoDateKey();
+  const [,month,day]=editingDay.split('-');
+  const date=Number(month)+'月'+Number(day)+'日';
+  form.mode.querySelector('[value="special"]').textContent=changed?date+'のみ':'今日のみ';
+  $('date-rollover').textContent=changed?
+   '日付が変わりました。「今日のみ」の設定は'+date+'分として保存されます。今日の分は、保存後に設定を開き直してください。':'';
+ }
  function openSettings(){
   for(const k of ['start','cutoff','history'])form.elements[k].value=prefs[k];
   for(const k of ['highlight','motion'])form.elements[k].checked=prefs[k];
-  specialKey=dateSchedule();
-  drafts={normal:prefs.normal,special:read(specialKey,[])};
+  editingDay=tokyoDateKey();
+  labelEditingDay();
+  drafts={normal:prefs.normal,special:read(dateSchedule(editingDay),[])};
   bulkDrafts={};
   loadCalendar();chooseMode(drafts.special.length?'special':'normal');dialog.showModal();
  }
@@ -175,7 +184,7 @@ export function setup(render,mark=()=>{}){
   for(const k of ['start','cutoff','history'])prefs[k]=form.elements[k].value;
   for(const k of ['highlight','motion'])prefs[k]=form.elements[k].checked;
   prefs.normal=drafts.normal;
-  save(specialKey,drafts.special.some(([a])=>a)?drafts.special:null);
+  save(dateSchedule(editingDay),drafts.special.some(([a])=>a)?drafts.special:null);
   for(const field of $('day-kinds').querySelectorAll('select:enabled')){
    if(field.value==='unknown')delete calendar[field.dataset.date];
    else calendar[field.dataset.date]=field.value;
@@ -355,7 +364,8 @@ export function setup(render,mark=()=>{}){
   if(document.hidden)return;
   if(lastDay!==tokyoDateKey()){
    manual=null;lastDay=tokyoDateKey();focusDay=true;prune();
-   if(dialog.open)dialog.close();
+   // Preserve the open form and focus. Only the timetable behind it moves to the new day.
+   if(dialog.open)labelEditingDay();
    document.dispatchEvent(new Event('daychange'));
   }
   const decision=decide(lastDay,clock());

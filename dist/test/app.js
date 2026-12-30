@@ -1,5 +1,5 @@
 import {decorateDay,compareLessons,transitionDay,rememberRevisions} from './portal.js?v=35';
-import {setup} from './schedule-ui.js?v=38';
+import {setup} from './schedule-ui.js?v=39';
 import {kinds,noticeDay,scheduleOK,noticesOK,newest} from './policy.js?v=35';
 import {mark} from './usage.js';
 import {parseDays} from './timetable-dates.js?v=3';
