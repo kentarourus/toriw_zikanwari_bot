@@ -15,6 +15,7 @@ export function setup(render,mark=()=>{}){
  if(!['0','1','3'].includes(prefs.history))prefs.history='3';
  delete prefs.review;
  let archive=read(store,[]),manual=null,selected,visible=[],focusDay=true;
+ let historyLoading=false,historyLoaded=false;
  let lastSource,lastSaved='',live=[],currentKind,pendingNext=false;
  if(!Array.isArray(archive))archive=[];
  const group=$('days');
@@ -285,10 +286,16 @@ export function setup(render,mark=()=>{}){
   $('candidate').hidden=!candidate;
   $('candidate').onclick=candidate?()=>pick(candidate.key):null;
   $('candidate').textContent=candidate?candidate.date+'の記載を見る →':'';
-  $('day-status').textContent=[
-   day&&day.key>today&&!['off','event'].includes(kind)?day.date+'（'+day.weekday+'）を表示中':'',
-   pending?'次の授業日はまだ確認できません':''
-  ].filter(Boolean).join(' · ');
+  const wantsToday=prefs.start==='today'||(prefs.start==='auto'&&now<prefs.cutoff);
+  const missingToday=day&&day.key!==today&&wantsToday&&day.key!==manual;
+  const showing=day?day.date+'（'+day.weekday+'）を表示中':'';
+  const status=missingToday
+   ?showing+'。'+(historyLoading?'今日の時間割を確認中です。':'今日の分を取得できません。更新ボタンで再試行できます。')
+   :[
+    day&&day.key>today&&!['off','event'].includes(kind)?showing:'',
+    pending?'次の授業日はまだ確認できません':''
+   ].filter(Boolean).join(' · ');
+  if($('day-status').textContent!==status)$('day-status').textContent=status;
   if(!day){
    returnDay.hidden=true;
    prev.disabled=next.disabled=true;
@@ -377,13 +384,27 @@ export function setup(render,mark=()=>{}){
  }
  nextMinute();
  document.addEventListener('visibilitychange',tick);
- fetch(path,{cache:'no-store',signal:AbortSignal.timeout(7000)}).then(r=>r.json()).then(days=>{
-  if(!Array.isArray(days))return;
-  archive=merge(tokyoDateKey(),archive,days);focusDay=true;render();
- }).catch(()=>{});
+ // After the sheet advances, today's entry may exist only in the history file.
+ async function refreshHistory(){
+  const today=tokyoDateKey();
+  const hasToday=visible.some(d=>d.key===today);
+  if(historyLoading||(historyLoaded&&hasToday))return;
+  historyLoading=true;
+  if(selected&&!hasToday)render();
+  try{
+   const response=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(7000)});
+   if(!response.ok)throw new Error('History unavailable');
+   const days=await response.json();
+   if(!Array.isArray(days))throw new Error('Invalid history');
+   archive=merge(tokyoDateKey(),archive,days);
+   historyLoaded=true;
+  }catch{historyLoaded=false}
+  finally{historyLoading=false}
+  render();
+ }
  function timelineDay(){
   if(!selected||currentKind!=='classes')return null;
   return {day:{...selected,kind:currentKind},slots:read(store+':slots:'+selected.key,null)??prefs.normal};
  }
- return {show,highlight,timelineDay};
+ return {show,highlight,timelineDay,refreshHistory};
 }

@@ -1,5 +1,5 @@
 import {decorateDay,compareLessons,transitionDay,rememberRevisions} from './portal.js?v=35';
-import {setup} from './schedule-ui.js?v=39';
+import {setup} from './schedule-ui.js?v=40';
 import {kinds,noticeDay,scheduleOK,noticesOK,newest} from './policy.js?v=35';
 import {mark} from './usage.js';
 import {parseDays} from './timetable-dates.js?v=3';
@@ -219,6 +219,7 @@ function showOffline(){
 async function refresh(manual=false){
  if(loading)return;
  loading=true;
+ book.refreshHistory();
  if(manual)document.dispatchEvent(new Event('timetable-updating'));
  const started=performance.now();
  lastAttempt=Date.now();
