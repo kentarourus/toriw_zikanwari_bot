@@ -15,7 +15,7 @@ export function setup(render,mark=()=>{}){
  if(!['0','1','3'].includes(prefs.history))prefs.history='3';
  delete prefs.review;
  let archive=read(store,[]),manual=null,selected,visible=[],focusDay=true;
- let historyLoading=false,historyLoaded=false;
+ let historyLoading=false,historyLoaded=false,historyQueued=false;
  let lastSource,lastSaved='',live=[],currentKind,pendingNext=false;
  if(!Array.isArray(archive))archive=[];
  const group=$('days');
@@ -386,9 +386,11 @@ export function setup(render,mark=()=>{}){
  document.addEventListener('visibilitychange',tick);
  // After the sheet advances, today's entry may exist only in the history file.
  async function refreshHistory(){
+  // A refresh or reconnect can arrive after the main sheet finishes but before history does.
+  if(historyLoading){historyQueued=true;return}
   const today=tokyoDateKey();
   const hasToday=visible.some(d=>d.key===today);
-  if(historyLoading||(historyLoaded&&hasToday))return;
+  if(historyLoaded&&hasToday)return;
   historyLoading=true;
   if(selected&&!hasToday)render();
   try{
@@ -400,6 +402,12 @@ export function setup(render,mark=()=>{}){
    historyLoaded=true;
   }catch{historyLoaded=false}
   finally{historyLoading=false}
+  if(historyQueued){
+   historyQueued=false;
+   // The new history is not yet in visible. Retry once only if it didn't resolve the gap.
+   const current=tokyoDateKey();
+   if(!historyLoaded||!archive.some(d=>d.key===current))return refreshHistory();
+  }
   render();
  }
  function timelineDay(){
