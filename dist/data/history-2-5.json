@@ -1,120 +1,5 @@
 [
   {
-    "key": "2026-12-30",
-    "date": "12月30日",
-    "day": "30",
-    "weekday": "水",
-    "week": "",
-    "columnIndex": 3,
-    "lessons": [
-      {
-        "period": 1,
-        "subject": "",
-        "style": {
-          "background": "#ffffff",
-          "foreground": "#4e3b7a",
-          "richColors": []
-        }
-      },
-      {
-        "period": 2,
-        "subject": "",
-        "style": {
-          "background": "#ffffff",
-          "foreground": "#4e3b7a",
-          "richColors": []
-        }
-      },
-      {
-        "period": 3,
-        "subject": "",
-        "style": {
-          "background": "#ffffff",
-          "foreground": "#4e3b7a",
-          "richColors": []
-        }
-      },
-      {
-        "period": 4,
-        "subject": "",
-        "style": {
-          "background": "#ffffff",
-          "foreground": "#4e3b7a",
-          "richColors": []
-        }
-      },
-      {
-        "period": 5,
-        "subject": "",
-        "style": {
-          "background": "#ffffff",
-          "foreground": "#4e3b7a",
-          "richColors": []
-        }
-      },
-      {
-        "period": 6,
-        "subject": "",
-        "style": {
-          "background": "#ffffff",
-          "foreground": "#4e3b7a",
-          "richColors": []
-        }
-      },
-      {
-        "period": 7,
-        "subject": "",
-        "style": {
-          "background": "#ffffff",
-          "foreground": "#4e3b7a",
-          "richColors": []
-        }
-      },
-      {
-        "period": 8,
-        "subject": "",
-        "style": {
-          "background": "#ffffff",
-          "foreground": "#4e3b7a",
-          "richColors": []
-        }
-      }
-    ],
-    "legend": [
-      {
-        "label": "時間変更",
-        "background": "#d9ead3",
-        "foreground": "#000000",
-        "richColors": []
-      },
-      {
-        "label": "振替授業",
-        "background": "#f4cccc",
-        "foreground": "#6aa84f",
-        "richColors": []
-      },
-      {
-        "label": "課題自習",
-        "background": "#ffff00",
-        "foreground": "#ff0000",
-        "richColors": []
-      },
-      {
-        "label": "教室変更",
-        "background": null,
-        "foreground": "#b45f06",
-        "richColors": []
-      },
-      {
-        "label": "公開授業",
-        "background": null,
-        "foreground": "#0000ff",
-        "richColors": []
-      }
-    ],
-    "capturedAt": "2026-12-30T01:28:57.630Z"
-  },
-  {
     "key": "2026-12-31",
     "date": "12月31日",
     "day": "31",
@@ -458,5 +343,120 @@
       }
     ],
     "capturedAt": "2027-01-02T02:51:01.393Z"
+  },
+  {
+    "key": "2027-01-03",
+    "date": "1月3日",
+    "day": "3",
+    "weekday": "日",
+    "week": "",
+    "columnIndex": 3,
+    "lessons": [
+      {
+        "period": 1,
+        "subject": "",
+        "style": {
+          "background": "#ffffff",
+          "foreground": "#4e3b7a",
+          "richColors": []
+        }
+      },
+      {
+        "period": 2,
+        "subject": "",
+        "style": {
+          "background": "#ffffff",
+          "foreground": "#4e3b7a",
+          "richColors": []
+        }
+      },
+      {
+        "period": 3,
+        "subject": "",
+        "style": {
+          "background": "#ffffff",
+          "foreground": "#4e3b7a",
+          "richColors": []
+        }
+      },
+      {
+        "period": 4,
+        "subject": "",
+        "style": {
+          "background": "#ffffff",
+          "foreground": "#4e3b7a",
+          "richColors": []
+        }
+      },
+      {
+        "period": 5,
+        "subject": "",
+        "style": {
+          "background": "#ffffff",
+          "foreground": "#4e3b7a",
+          "richColors": []
+        }
+      },
+      {
+        "period": 6,
+        "subject": "",
+        "style": {
+          "background": "#ffffff",
+          "foreground": "#4e3b7a",
+          "richColors": []
+        }
+      },
+      {
+        "period": 7,
+        "subject": "",
+        "style": {
+          "background": "#ffffff",
+          "foreground": "#4e3b7a",
+          "richColors": []
+        }
+      },
+      {
+        "period": 8,
+        "subject": "",
+        "style": {
+          "background": "#ffffff",
+          "foreground": "#4e3b7a",
+          "richColors": []
+        }
+      }
+    ],
+    "legend": [
+      {
+        "label": "時間変更",
+        "background": "#d9ead3",
+        "foreground": "#000000",
+        "richColors": []
+      },
+      {
+        "label": "振替授業",
+        "background": "#f4cccc",
+        "foreground": "#6aa84f",
+        "richColors": []
+      },
+      {
+        "label": "課題自習",
+        "background": "#ffff00",
+        "foreground": "#ff0000",
+        "richColors": []
+      },
+      {
+        "label": "教室変更",
+        "background": null,
+        "foreground": "#b45f06",
+        "richColors": []
+      },
+      {
+        "label": "公開授業",
+        "background": null,
+        "foreground": "#0000ff",
+        "richColors": []
+      }
+    ],
+    "capturedAt": "2027-01-02T15:04:13.970Z"
   }
 ]
