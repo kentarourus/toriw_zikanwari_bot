@@ -307,6 +307,8 @@ export function setup(render,mark=()=>{}){
   }
   if(day.key!==selected?.key)focusDay=true;
   selected=day;
+  // Disabling the focused arrow drops keyboard focus to the page.
+  const focusedArrow=[prev,next].find(button=>button===document.activeElement);
   prev.disabled=day===visible[0];next.disabled=day===visible.at(-1);
   const old=new Map([...group.children].map(b=>[b.dataset.key,b]));
   const anchor=group.querySelector('[aria-pressed=true]');
@@ -334,6 +336,7 @@ export function setup(render,mark=()=>{}){
   else group.scrollLeft=group.querySelector('[aria-pressed=true]').offsetLeft;
   if(focusDay)scrollToDay();
   else{positionMarker(group.querySelector('[aria-pressed=true]'));updateReturnDay()}
+  if(focusedArrow?.disabled)group.querySelector('[aria-pressed=true]').focus({preventScroll:true});
   const saved=day.key<today||!live.some(d=>d.key===day.key);
   $('past-note').textContent=saved?'保存分 · '+timestamp.format(new Date(day.capturedAt))+' 取得':'';
   $('week').textContent=day.week;

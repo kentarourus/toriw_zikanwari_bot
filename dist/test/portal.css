@@ -79,6 +79,8 @@ h1 span{font-weight:650;font-size:.46em}
 #gear{border-radius:11px}
 #week:not(:empty){border-radius:6px;padding:2px 8px;overflow-wrap:anywhere}
 #days button{border-radius:11px;border:1px solid transparent;font-variant-numeric:tabular-nums}
+#days button:focus-visible{outline-offset:-4px}
+#days button[aria-pressed=true]:focus-visible{outline-color:currentColor}
 #days button strong{font-size:26px;font-weight:700;line-height:1.1;letter-spacing:-.035em;background:transparent}
 #days{position:relative;isolation:isolate;scroll-snap-type:none;overflow-anchor:none}
 #days:not(:empty)::before{content:'';position:absolute;inset:0 auto 0 0;width:calc((100% - 15px)/4);border-radius:11px;background:var(--active);transform:translateX(var(--day-left,0));transition:transform .16s var(--ease);pointer-events:none;z-index:-1}
